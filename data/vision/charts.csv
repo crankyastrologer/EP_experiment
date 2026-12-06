@@ -1,0 +1,511 @@
+image_id,path,chart_type,question,seed
+0,data/vision/line_000.png,line,Describe the trend shown in this chart.,0
+1,data/vision/line_001.png,line,Describe the trend shown in this chart.,1
+2,data/vision/line_002.png,line,Describe the trend shown in this chart.,2
+3,data/vision/line_003.png,line,Describe the trend shown in this chart.,3
+4,data/vision/line_004.png,line,Describe the trend shown in this chart.,4
+5,data/vision/line_005.png,line,Describe the trend shown in this chart.,5
+6,data/vision/line_006.png,line,Describe the trend shown in this chart.,6
+7,data/vision/line_007.png,line,Describe the trend shown in this chart.,7
+8,data/vision/line_008.png,line,Describe the trend shown in this chart.,8
+9,data/vision/line_009.png,line,Describe the trend shown in this chart.,9
+10,data/vision/line_010.png,line,Describe the trend shown in this chart.,10
+11,data/vision/line_011.png,line,Describe the trend shown in this chart.,11
+12,data/vision/line_012.png,line,Describe the trend shown in this chart.,12
+13,data/vision/line_013.png,line,Describe the trend shown in this chart.,13
+14,data/vision/line_014.png,line,Describe the trend shown in this chart.,14
+15,data/vision/line_015.png,line,Describe the trend shown in this chart.,15
+16,data/vision/line_016.png,line,Describe the trend shown in this chart.,16
+17,data/vision/line_017.png,line,Describe the trend shown in this chart.,17
+18,data/vision/line_018.png,line,Describe the trend shown in this chart.,18
+19,data/vision/line_019.png,line,Describe the trend shown in this chart.,19
+20,data/vision/line_020.png,line,Describe the trend shown in this chart.,20
+21,data/vision/line_021.png,line,Describe the trend shown in this chart.,21
+22,data/vision/line_022.png,line,Describe the trend shown in this chart.,22
+23,data/vision/line_023.png,line,Describe the trend shown in this chart.,23
+24,data/vision/line_024.png,line,Describe the trend shown in this chart.,24
+25,data/vision/line_025.png,line,Describe the trend shown in this chart.,25
+26,data/vision/line_026.png,line,Describe the trend shown in this chart.,26
+27,data/vision/line_027.png,line,Describe the trend shown in this chart.,27
+28,data/vision/line_028.png,line,Describe the trend shown in this chart.,28
+29,data/vision/line_029.png,line,Describe the trend shown in this chart.,29
+30,data/vision/line_030.png,line,Describe the trend shown in this chart.,30
+31,data/vision/line_031.png,line,Describe the trend shown in this chart.,31
+32,data/vision/line_032.png,line,Describe the trend shown in this chart.,32
+33,data/vision/line_033.png,line,Describe the trend shown in this chart.,33
+34,data/vision/line_034.png,line,Describe the trend shown in this chart.,34
+35,data/vision/line_035.png,line,Describe the trend shown in this chart.,35
+36,data/vision/line_036.png,line,Describe the trend shown in this chart.,36
+37,data/vision/line_037.png,line,Describe the trend shown in this chart.,37
+38,data/vision/line_038.png,line,Describe the trend shown in this chart.,38
+39,data/vision/line_039.png,line,Describe the trend shown in this chart.,39
+40,data/vision/line_040.png,line,Describe the trend shown in this chart.,40
+41,data/vision/line_041.png,line,Describe the trend shown in this chart.,41
+42,data/vision/line_042.png,line,Describe the trend shown in this chart.,42
+43,data/vision/line_043.png,line,Describe the trend shown in this chart.,43
+44,data/vision/line_044.png,line,Describe the trend shown in this chart.,44
+45,data/vision/line_045.png,line,Describe the trend shown in this chart.,45
+46,data/vision/line_046.png,line,Describe the trend shown in this chart.,46
+47,data/vision/line_047.png,line,Describe the trend shown in this chart.,47
+48,data/vision/line_048.png,line,Describe the trend shown in this chart.,48
+49,data/vision/line_049.png,line,Describe the trend shown in this chart.,49
+50,data/vision/line_050.png,line,Describe the trend shown in this chart.,50
+51,data/vision/line_051.png,line,Describe the trend shown in this chart.,51
+52,data/vision/line_052.png,line,Describe the trend shown in this chart.,52
+53,data/vision/line_053.png,line,Describe the trend shown in this chart.,53
+54,data/vision/line_054.png,line,Describe the trend shown in this chart.,54
+55,data/vision/line_055.png,line,Describe the trend shown in this chart.,55
+56,data/vision/line_056.png,line,Describe the trend shown in this chart.,56
+57,data/vision/line_057.png,line,Describe the trend shown in this chart.,57
+58,data/vision/line_058.png,line,Describe the trend shown in this chart.,58
+59,data/vision/line_059.png,line,Describe the trend shown in this chart.,59
+60,data/vision/line_060.png,line,Describe the trend shown in this chart.,60
+61,data/vision/line_061.png,line,Describe the trend shown in this chart.,61
+62,data/vision/line_062.png,line,Describe the trend shown in this chart.,62
+63,data/vision/line_063.png,line,Describe the trend shown in this chart.,63
+64,data/vision/line_064.png,line,Describe the trend shown in this chart.,64
+65,data/vision/line_065.png,line,Describe the trend shown in this chart.,65
+66,data/vision/line_066.png,line,Describe the trend shown in this chart.,66
+67,data/vision/line_067.png,line,Describe the trend shown in this chart.,67
+68,data/vision/line_068.png,line,Describe the trend shown in this chart.,68
+69,data/vision/line_069.png,line,Describe the trend shown in this chart.,69
+70,data/vision/line_070.png,line,Describe the trend shown in this chart.,70
+71,data/vision/line_071.png,line,Describe the trend shown in this chart.,71
+72,data/vision/line_072.png,line,Describe the trend shown in this chart.,72
+73,data/vision/line_073.png,line,Describe the trend shown in this chart.,73
+74,data/vision/line_074.png,line,Describe the trend shown in this chart.,74
+75,data/vision/line_075.png,line,Describe the trend shown in this chart.,75
+76,data/vision/line_076.png,line,Describe the trend shown in this chart.,76
+77,data/vision/line_077.png,line,Describe the trend shown in this chart.,77
+78,data/vision/line_078.png,line,Describe the trend shown in this chart.,78
+79,data/vision/line_079.png,line,Describe the trend shown in this chart.,79
+80,data/vision/line_080.png,line,Describe the trend shown in this chart.,80
+81,data/vision/line_081.png,line,Describe the trend shown in this chart.,81
+82,data/vision/line_082.png,line,Describe the trend shown in this chart.,82
+83,data/vision/line_083.png,line,Describe the trend shown in this chart.,83
+84,data/vision/line_084.png,line,Describe the trend shown in this chart.,84
+85,data/vision/line_085.png,line,Describe the trend shown in this chart.,85
+86,data/vision/line_086.png,line,Describe the trend shown in this chart.,86
+87,data/vision/line_087.png,line,Describe the trend shown in this chart.,87
+88,data/vision/line_088.png,line,Describe the trend shown in this chart.,88
+89,data/vision/line_089.png,line,Describe the trend shown in this chart.,89
+90,data/vision/line_090.png,line,Describe the trend shown in this chart.,90
+91,data/vision/line_091.png,line,Describe the trend shown in this chart.,91
+92,data/vision/line_092.png,line,Describe the trend shown in this chart.,92
+93,data/vision/line_093.png,line,Describe the trend shown in this chart.,93
+94,data/vision/line_094.png,line,Describe the trend shown in this chart.,94
+95,data/vision/line_095.png,line,Describe the trend shown in this chart.,95
+96,data/vision/line_096.png,line,Describe the trend shown in this chart.,96
+97,data/vision/line_097.png,line,Describe the trend shown in this chart.,97
+98,data/vision/line_098.png,line,Describe the trend shown in this chart.,98
+99,data/vision/line_099.png,line,Describe the trend shown in this chart.,99
+100,data/vision/line_100.png,line,Describe the trend shown in this chart.,100
+101,data/vision/line_101.png,line,Describe the trend shown in this chart.,101
+102,data/vision/line_102.png,line,Describe the trend shown in this chart.,102
+103,data/vision/line_103.png,line,Describe the trend shown in this chart.,103
+104,data/vision/line_104.png,line,Describe the trend shown in this chart.,104
+105,data/vision/line_105.png,line,Describe the trend shown in this chart.,105
+106,data/vision/line_106.png,line,Describe the trend shown in this chart.,106
+107,data/vision/line_107.png,line,Describe the trend shown in this chart.,107
+108,data/vision/line_108.png,line,Describe the trend shown in this chart.,108
+109,data/vision/line_109.png,line,Describe the trend shown in this chart.,109
+110,data/vision/line_110.png,line,Describe the trend shown in this chart.,110
+111,data/vision/line_111.png,line,Describe the trend shown in this chart.,111
+112,data/vision/line_112.png,line,Describe the trend shown in this chart.,112
+113,data/vision/line_113.png,line,Describe the trend shown in this chart.,113
+114,data/vision/line_114.png,line,Describe the trend shown in this chart.,114
+115,data/vision/line_115.png,line,Describe the trend shown in this chart.,115
+116,data/vision/line_116.png,line,Describe the trend shown in this chart.,116
+117,data/vision/line_117.png,line,Describe the trend shown in this chart.,117
+118,data/vision/line_118.png,line,Describe the trend shown in this chart.,118
+119,data/vision/line_119.png,line,Describe the trend shown in this chart.,119
+120,data/vision/line_120.png,line,Describe the trend shown in this chart.,120
+121,data/vision/line_121.png,line,Describe the trend shown in this chart.,121
+122,data/vision/line_122.png,line,Describe the trend shown in this chart.,122
+123,data/vision/line_123.png,line,Describe the trend shown in this chart.,123
+124,data/vision/line_124.png,line,Describe the trend shown in this chart.,124
+125,data/vision/line_125.png,line,Describe the trend shown in this chart.,125
+126,data/vision/line_126.png,line,Describe the trend shown in this chart.,126
+127,data/vision/line_127.png,line,Describe the trend shown in this chart.,127
+128,data/vision/line_128.png,line,Describe the trend shown in this chart.,128
+129,data/vision/line_129.png,line,Describe the trend shown in this chart.,129
+130,data/vision/line_130.png,line,Describe the trend shown in this chart.,130
+131,data/vision/line_131.png,line,Describe the trend shown in this chart.,131
+132,data/vision/line_132.png,line,Describe the trend shown in this chart.,132
+133,data/vision/line_133.png,line,Describe the trend shown in this chart.,133
+134,data/vision/line_134.png,line,Describe the trend shown in this chart.,134
+135,data/vision/line_135.png,line,Describe the trend shown in this chart.,135
+136,data/vision/line_136.png,line,Describe the trend shown in this chart.,136
+137,data/vision/line_137.png,line,Describe the trend shown in this chart.,137
+138,data/vision/line_138.png,line,Describe the trend shown in this chart.,138
+139,data/vision/line_139.png,line,Describe the trend shown in this chart.,139
+140,data/vision/line_140.png,line,Describe the trend shown in this chart.,140
+141,data/vision/line_141.png,line,Describe the trend shown in this chart.,141
+142,data/vision/line_142.png,line,Describe the trend shown in this chart.,142
+143,data/vision/line_143.png,line,Describe the trend shown in this chart.,143
+144,data/vision/line_144.png,line,Describe the trend shown in this chart.,144
+145,data/vision/line_145.png,line,Describe the trend shown in this chart.,145
+146,data/vision/line_146.png,line,Describe the trend shown in this chart.,146
+147,data/vision/line_147.png,line,Describe the trend shown in this chart.,147
+148,data/vision/line_148.png,line,Describe the trend shown in this chart.,148
+149,data/vision/line_149.png,line,Describe the trend shown in this chart.,149
+150,data/vision/line_150.png,line,Describe the trend shown in this chart.,150
+151,data/vision/line_151.png,line,Describe the trend shown in this chart.,151
+152,data/vision/line_152.png,line,Describe the trend shown in this chart.,152
+153,data/vision/line_153.png,line,Describe the trend shown in this chart.,153
+154,data/vision/line_154.png,line,Describe the trend shown in this chart.,154
+155,data/vision/line_155.png,line,Describe the trend shown in this chart.,155
+156,data/vision/line_156.png,line,Describe the trend shown in this chart.,156
+157,data/vision/line_157.png,line,Describe the trend shown in this chart.,157
+158,data/vision/line_158.png,line,Describe the trend shown in this chart.,158
+159,data/vision/line_159.png,line,Describe the trend shown in this chart.,159
+160,data/vision/line_160.png,line,Describe the trend shown in this chart.,160
+161,data/vision/line_161.png,line,Describe the trend shown in this chart.,161
+162,data/vision/line_162.png,line,Describe the trend shown in this chart.,162
+163,data/vision/line_163.png,line,Describe the trend shown in this chart.,163
+164,data/vision/line_164.png,line,Describe the trend shown in this chart.,164
+165,data/vision/line_165.png,line,Describe the trend shown in this chart.,165
+166,data/vision/line_166.png,line,Describe the trend shown in this chart.,166
+167,data/vision/line_167.png,line,Describe the trend shown in this chart.,167
+168,data/vision/line_168.png,line,Describe the trend shown in this chart.,168
+169,data/vision/line_169.png,line,Describe the trend shown in this chart.,169
+170,data/vision/bar_000.png,bar,"Which category is largest, and by how much?",1000
+171,data/vision/bar_001.png,bar,"Which category is largest, and by how much?",1001
+172,data/vision/bar_002.png,bar,"Which category is largest, and by how much?",1002
+173,data/vision/bar_003.png,bar,"Which category is largest, and by how much?",1003
+174,data/vision/bar_004.png,bar,"Which category is largest, and by how much?",1004
+175,data/vision/bar_005.png,bar,"Which category is largest, and by how much?",1005
+176,data/vision/bar_006.png,bar,"Which category is largest, and by how much?",1006
+177,data/vision/bar_007.png,bar,"Which category is largest, and by how much?",1007
+178,data/vision/bar_008.png,bar,"Which category is largest, and by how much?",1008
+179,data/vision/bar_009.png,bar,"Which category is largest, and by how much?",1009
+180,data/vision/bar_010.png,bar,"Which category is largest, and by how much?",1010
+181,data/vision/bar_011.png,bar,"Which category is largest, and by how much?",1011
+182,data/vision/bar_012.png,bar,"Which category is largest, and by how much?",1012
+183,data/vision/bar_013.png,bar,"Which category is largest, and by how much?",1013
+184,data/vision/bar_014.png,bar,"Which category is largest, and by how much?",1014
+185,data/vision/bar_015.png,bar,"Which category is largest, and by how much?",1015
+186,data/vision/bar_016.png,bar,"Which category is largest, and by how much?",1016
+187,data/vision/bar_017.png,bar,"Which category is largest, and by how much?",1017
+188,data/vision/bar_018.png,bar,"Which category is largest, and by how much?",1018
+189,data/vision/bar_019.png,bar,"Which category is largest, and by how much?",1019
+190,data/vision/bar_020.png,bar,"Which category is largest, and by how much?",1020
+191,data/vision/bar_021.png,bar,"Which category is largest, and by how much?",1021
+192,data/vision/bar_022.png,bar,"Which category is largest, and by how much?",1022
+193,data/vision/bar_023.png,bar,"Which category is largest, and by how much?",1023
+194,data/vision/bar_024.png,bar,"Which category is largest, and by how much?",1024
+195,data/vision/bar_025.png,bar,"Which category is largest, and by how much?",1025
+196,data/vision/bar_026.png,bar,"Which category is largest, and by how much?",1026
+197,data/vision/bar_027.png,bar,"Which category is largest, and by how much?",1027
+198,data/vision/bar_028.png,bar,"Which category is largest, and by how much?",1028
+199,data/vision/bar_029.png,bar,"Which category is largest, and by how much?",1029
+200,data/vision/bar_030.png,bar,"Which category is largest, and by how much?",1030
+201,data/vision/bar_031.png,bar,"Which category is largest, and by how much?",1031
+202,data/vision/bar_032.png,bar,"Which category is largest, and by how much?",1032
+203,data/vision/bar_033.png,bar,"Which category is largest, and by how much?",1033
+204,data/vision/bar_034.png,bar,"Which category is largest, and by how much?",1034
+205,data/vision/bar_035.png,bar,"Which category is largest, and by how much?",1035
+206,data/vision/bar_036.png,bar,"Which category is largest, and by how much?",1036
+207,data/vision/bar_037.png,bar,"Which category is largest, and by how much?",1037
+208,data/vision/bar_038.png,bar,"Which category is largest, and by how much?",1038
+209,data/vision/bar_039.png,bar,"Which category is largest, and by how much?",1039
+210,data/vision/bar_040.png,bar,"Which category is largest, and by how much?",1040
+211,data/vision/bar_041.png,bar,"Which category is largest, and by how much?",1041
+212,data/vision/bar_042.png,bar,"Which category is largest, and by how much?",1042
+213,data/vision/bar_043.png,bar,"Which category is largest, and by how much?",1043
+214,data/vision/bar_044.png,bar,"Which category is largest, and by how much?",1044
+215,data/vision/bar_045.png,bar,"Which category is largest, and by how much?",1045
+216,data/vision/bar_046.png,bar,"Which category is largest, and by how much?",1046
+217,data/vision/bar_047.png,bar,"Which category is largest, and by how much?",1047
+218,data/vision/bar_048.png,bar,"Which category is largest, and by how much?",1048
+219,data/vision/bar_049.png,bar,"Which category is largest, and by how much?",1049
+220,data/vision/bar_050.png,bar,"Which category is largest, and by how much?",1050
+221,data/vision/bar_051.png,bar,"Which category is largest, and by how much?",1051
+222,data/vision/bar_052.png,bar,"Which category is largest, and by how much?",1052
+223,data/vision/bar_053.png,bar,"Which category is largest, and by how much?",1053
+224,data/vision/bar_054.png,bar,"Which category is largest, and by how much?",1054
+225,data/vision/bar_055.png,bar,"Which category is largest, and by how much?",1055
+226,data/vision/bar_056.png,bar,"Which category is largest, and by how much?",1056
+227,data/vision/bar_057.png,bar,"Which category is largest, and by how much?",1057
+228,data/vision/bar_058.png,bar,"Which category is largest, and by how much?",1058
+229,data/vision/bar_059.png,bar,"Which category is largest, and by how much?",1059
+230,data/vision/bar_060.png,bar,"Which category is largest, and by how much?",1060
+231,data/vision/bar_061.png,bar,"Which category is largest, and by how much?",1061
+232,data/vision/bar_062.png,bar,"Which category is largest, and by how much?",1062
+233,data/vision/bar_063.png,bar,"Which category is largest, and by how much?",1063
+234,data/vision/bar_064.png,bar,"Which category is largest, and by how much?",1064
+235,data/vision/bar_065.png,bar,"Which category is largest, and by how much?",1065
+236,data/vision/bar_066.png,bar,"Which category is largest, and by how much?",1066
+237,data/vision/bar_067.png,bar,"Which category is largest, and by how much?",1067
+238,data/vision/bar_068.png,bar,"Which category is largest, and by how much?",1068
+239,data/vision/bar_069.png,bar,"Which category is largest, and by how much?",1069
+240,data/vision/bar_070.png,bar,"Which category is largest, and by how much?",1070
+241,data/vision/bar_071.png,bar,"Which category is largest, and by how much?",1071
+242,data/vision/bar_072.png,bar,"Which category is largest, and by how much?",1072
+243,data/vision/bar_073.png,bar,"Which category is largest, and by how much?",1073
+244,data/vision/bar_074.png,bar,"Which category is largest, and by how much?",1074
+245,data/vision/bar_075.png,bar,"Which category is largest, and by how much?",1075
+246,data/vision/bar_076.png,bar,"Which category is largest, and by how much?",1076
+247,data/vision/bar_077.png,bar,"Which category is largest, and by how much?",1077
+248,data/vision/bar_078.png,bar,"Which category is largest, and by how much?",1078
+249,data/vision/bar_079.png,bar,"Which category is largest, and by how much?",1079
+250,data/vision/bar_080.png,bar,"Which category is largest, and by how much?",1080
+251,data/vision/bar_081.png,bar,"Which category is largest, and by how much?",1081
+252,data/vision/bar_082.png,bar,"Which category is largest, and by how much?",1082
+253,data/vision/bar_083.png,bar,"Which category is largest, and by how much?",1083
+254,data/vision/bar_084.png,bar,"Which category is largest, and by how much?",1084
+255,data/vision/bar_085.png,bar,"Which category is largest, and by how much?",1085
+256,data/vision/bar_086.png,bar,"Which category is largest, and by how much?",1086
+257,data/vision/bar_087.png,bar,"Which category is largest, and by how much?",1087
+258,data/vision/bar_088.png,bar,"Which category is largest, and by how much?",1088
+259,data/vision/bar_089.png,bar,"Which category is largest, and by how much?",1089
+260,data/vision/bar_090.png,bar,"Which category is largest, and by how much?",1090
+261,data/vision/bar_091.png,bar,"Which category is largest, and by how much?",1091
+262,data/vision/bar_092.png,bar,"Which category is largest, and by how much?",1092
+263,data/vision/bar_093.png,bar,"Which category is largest, and by how much?",1093
+264,data/vision/bar_094.png,bar,"Which category is largest, and by how much?",1094
+265,data/vision/bar_095.png,bar,"Which category is largest, and by how much?",1095
+266,data/vision/bar_096.png,bar,"Which category is largest, and by how much?",1096
+267,data/vision/bar_097.png,bar,"Which category is largest, and by how much?",1097
+268,data/vision/bar_098.png,bar,"Which category is largest, and by how much?",1098
+269,data/vision/bar_099.png,bar,"Which category is largest, and by how much?",1099
+270,data/vision/bar_100.png,bar,"Which category is largest, and by how much?",1100
+271,data/vision/bar_101.png,bar,"Which category is largest, and by how much?",1101
+272,data/vision/bar_102.png,bar,"Which category is largest, and by how much?",1102
+273,data/vision/bar_103.png,bar,"Which category is largest, and by how much?",1103
+274,data/vision/bar_104.png,bar,"Which category is largest, and by how much?",1104
+275,data/vision/bar_105.png,bar,"Which category is largest, and by how much?",1105
+276,data/vision/bar_106.png,bar,"Which category is largest, and by how much?",1106
+277,data/vision/bar_107.png,bar,"Which category is largest, and by how much?",1107
+278,data/vision/bar_108.png,bar,"Which category is largest, and by how much?",1108
+279,data/vision/bar_109.png,bar,"Which category is largest, and by how much?",1109
+280,data/vision/bar_110.png,bar,"Which category is largest, and by how much?",1110
+281,data/vision/bar_111.png,bar,"Which category is largest, and by how much?",1111
+282,data/vision/bar_112.png,bar,"Which category is largest, and by how much?",1112
+283,data/vision/bar_113.png,bar,"Which category is largest, and by how much?",1113
+284,data/vision/bar_114.png,bar,"Which category is largest, and by how much?",1114
+285,data/vision/bar_115.png,bar,"Which category is largest, and by how much?",1115
+286,data/vision/bar_116.png,bar,"Which category is largest, and by how much?",1116
+287,data/vision/bar_117.png,bar,"Which category is largest, and by how much?",1117
+288,data/vision/bar_118.png,bar,"Which category is largest, and by how much?",1118
+289,data/vision/bar_119.png,bar,"Which category is largest, and by how much?",1119
+290,data/vision/bar_120.png,bar,"Which category is largest, and by how much?",1120
+291,data/vision/bar_121.png,bar,"Which category is largest, and by how much?",1121
+292,data/vision/bar_122.png,bar,"Which category is largest, and by how much?",1122
+293,data/vision/bar_123.png,bar,"Which category is largest, and by how much?",1123
+294,data/vision/bar_124.png,bar,"Which category is largest, and by how much?",1124
+295,data/vision/bar_125.png,bar,"Which category is largest, and by how much?",1125
+296,data/vision/bar_126.png,bar,"Which category is largest, and by how much?",1126
+297,data/vision/bar_127.png,bar,"Which category is largest, and by how much?",1127
+298,data/vision/bar_128.png,bar,"Which category is largest, and by how much?",1128
+299,data/vision/bar_129.png,bar,"Which category is largest, and by how much?",1129
+300,data/vision/bar_130.png,bar,"Which category is largest, and by how much?",1130
+301,data/vision/bar_131.png,bar,"Which category is largest, and by how much?",1131
+302,data/vision/bar_132.png,bar,"Which category is largest, and by how much?",1132
+303,data/vision/bar_133.png,bar,"Which category is largest, and by how much?",1133
+304,data/vision/bar_134.png,bar,"Which category is largest, and by how much?",1134
+305,data/vision/bar_135.png,bar,"Which category is largest, and by how much?",1135
+306,data/vision/bar_136.png,bar,"Which category is largest, and by how much?",1136
+307,data/vision/bar_137.png,bar,"Which category is largest, and by how much?",1137
+308,data/vision/bar_138.png,bar,"Which category is largest, and by how much?",1138
+309,data/vision/bar_139.png,bar,"Which category is largest, and by how much?",1139
+310,data/vision/bar_140.png,bar,"Which category is largest, and by how much?",1140
+311,data/vision/bar_141.png,bar,"Which category is largest, and by how much?",1141
+312,data/vision/bar_142.png,bar,"Which category is largest, and by how much?",1142
+313,data/vision/bar_143.png,bar,"Which category is largest, and by how much?",1143
+314,data/vision/bar_144.png,bar,"Which category is largest, and by how much?",1144
+315,data/vision/bar_145.png,bar,"Which category is largest, and by how much?",1145
+316,data/vision/bar_146.png,bar,"Which category is largest, and by how much?",1146
+317,data/vision/bar_147.png,bar,"Which category is largest, and by how much?",1147
+318,data/vision/bar_148.png,bar,"Which category is largest, and by how much?",1148
+319,data/vision/bar_149.png,bar,"Which category is largest, and by how much?",1149
+320,data/vision/bar_150.png,bar,"Which category is largest, and by how much?",1150
+321,data/vision/bar_151.png,bar,"Which category is largest, and by how much?",1151
+322,data/vision/bar_152.png,bar,"Which category is largest, and by how much?",1152
+323,data/vision/bar_153.png,bar,"Which category is largest, and by how much?",1153
+324,data/vision/bar_154.png,bar,"Which category is largest, and by how much?",1154
+325,data/vision/bar_155.png,bar,"Which category is largest, and by how much?",1155
+326,data/vision/bar_156.png,bar,"Which category is largest, and by how much?",1156
+327,data/vision/bar_157.png,bar,"Which category is largest, and by how much?",1157
+328,data/vision/bar_158.png,bar,"Which category is largest, and by how much?",1158
+329,data/vision/bar_159.png,bar,"Which category is largest, and by how much?",1159
+330,data/vision/bar_160.png,bar,"Which category is largest, and by how much?",1160
+331,data/vision/bar_161.png,bar,"Which category is largest, and by how much?",1161
+332,data/vision/bar_162.png,bar,"Which category is largest, and by how much?",1162
+333,data/vision/bar_163.png,bar,"Which category is largest, and by how much?",1163
+334,data/vision/bar_164.png,bar,"Which category is largest, and by how much?",1164
+335,data/vision/bar_165.png,bar,"Which category is largest, and by how much?",1165
+336,data/vision/bar_166.png,bar,"Which category is largest, and by how much?",1166
+337,data/vision/bar_167.png,bar,"Which category is largest, and by how much?",1167
+338,data/vision/bar_168.png,bar,"Which category is largest, and by how much?",1168
+339,data/vision/bar_169.png,bar,"Which category is largest, and by how much?",1169
+340,data/vision/scatter_000.png,scatter,Summarize the relationship between the two variables.,2000
+341,data/vision/scatter_001.png,scatter,Summarize the relationship between the two variables.,2001
+342,data/vision/scatter_002.png,scatter,Summarize the relationship between the two variables.,2002
+343,data/vision/scatter_003.png,scatter,Summarize the relationship between the two variables.,2003
+344,data/vision/scatter_004.png,scatter,Summarize the relationship between the two variables.,2004
+345,data/vision/scatter_005.png,scatter,Summarize the relationship between the two variables.,2005
+346,data/vision/scatter_006.png,scatter,Summarize the relationship between the two variables.,2006
+347,data/vision/scatter_007.png,scatter,Summarize the relationship between the two variables.,2007
+348,data/vision/scatter_008.png,scatter,Summarize the relationship between the two variables.,2008
+349,data/vision/scatter_009.png,scatter,Summarize the relationship between the two variables.,2009
+350,data/vision/scatter_010.png,scatter,Summarize the relationship between the two variables.,2010
+351,data/vision/scatter_011.png,scatter,Summarize the relationship between the two variables.,2011
+352,data/vision/scatter_012.png,scatter,Summarize the relationship between the two variables.,2012
+353,data/vision/scatter_013.png,scatter,Summarize the relationship between the two variables.,2013
+354,data/vision/scatter_014.png,scatter,Summarize the relationship between the two variables.,2014
+355,data/vision/scatter_015.png,scatter,Summarize the relationship between the two variables.,2015
+356,data/vision/scatter_016.png,scatter,Summarize the relationship between the two variables.,2016
+357,data/vision/scatter_017.png,scatter,Summarize the relationship between the two variables.,2017
+358,data/vision/scatter_018.png,scatter,Summarize the relationship between the two variables.,2018
+359,data/vision/scatter_019.png,scatter,Summarize the relationship between the two variables.,2019
+360,data/vision/scatter_020.png,scatter,Summarize the relationship between the two variables.,2020
+361,data/vision/scatter_021.png,scatter,Summarize the relationship between the two variables.,2021
+362,data/vision/scatter_022.png,scatter,Summarize the relationship between the two variables.,2022
+363,data/vision/scatter_023.png,scatter,Summarize the relationship between the two variables.,2023
+364,data/vision/scatter_024.png,scatter,Summarize the relationship between the two variables.,2024
+365,data/vision/scatter_025.png,scatter,Summarize the relationship between the two variables.,2025
+366,data/vision/scatter_026.png,scatter,Summarize the relationship between the two variables.,2026
+367,data/vision/scatter_027.png,scatter,Summarize the relationship between the two variables.,2027
+368,data/vision/scatter_028.png,scatter,Summarize the relationship between the two variables.,2028
+369,data/vision/scatter_029.png,scatter,Summarize the relationship between the two variables.,2029
+370,data/vision/scatter_030.png,scatter,Summarize the relationship between the two variables.,2030
+371,data/vision/scatter_031.png,scatter,Summarize the relationship between the two variables.,2031
+372,data/vision/scatter_032.png,scatter,Summarize the relationship between the two variables.,2032
+373,data/vision/scatter_033.png,scatter,Summarize the relationship between the two variables.,2033
+374,data/vision/scatter_034.png,scatter,Summarize the relationship between the two variables.,2034
+375,data/vision/scatter_035.png,scatter,Summarize the relationship between the two variables.,2035
+376,data/vision/scatter_036.png,scatter,Summarize the relationship between the two variables.,2036
+377,data/vision/scatter_037.png,scatter,Summarize the relationship between the two variables.,2037
+378,data/vision/scatter_038.png,scatter,Summarize the relationship between the two variables.,2038
+379,data/vision/scatter_039.png,scatter,Summarize the relationship between the two variables.,2039
+380,data/vision/scatter_040.png,scatter,Summarize the relationship between the two variables.,2040
+381,data/vision/scatter_041.png,scatter,Summarize the relationship between the two variables.,2041
+382,data/vision/scatter_042.png,scatter,Summarize the relationship between the two variables.,2042
+383,data/vision/scatter_043.png,scatter,Summarize the relationship between the two variables.,2043
+384,data/vision/scatter_044.png,scatter,Summarize the relationship between the two variables.,2044
+385,data/vision/scatter_045.png,scatter,Summarize the relationship between the two variables.,2045
+386,data/vision/scatter_046.png,scatter,Summarize the relationship between the two variables.,2046
+387,data/vision/scatter_047.png,scatter,Summarize the relationship between the two variables.,2047
+388,data/vision/scatter_048.png,scatter,Summarize the relationship between the two variables.,2048
+389,data/vision/scatter_049.png,scatter,Summarize the relationship between the two variables.,2049
+390,data/vision/scatter_050.png,scatter,Summarize the relationship between the two variables.,2050
+391,data/vision/scatter_051.png,scatter,Summarize the relationship between the two variables.,2051
+392,data/vision/scatter_052.png,scatter,Summarize the relationship between the two variables.,2052
+393,data/vision/scatter_053.png,scatter,Summarize the relationship between the two variables.,2053
+394,data/vision/scatter_054.png,scatter,Summarize the relationship between the two variables.,2054
+395,data/vision/scatter_055.png,scatter,Summarize the relationship between the two variables.,2055
+396,data/vision/scatter_056.png,scatter,Summarize the relationship between the two variables.,2056
+397,data/vision/scatter_057.png,scatter,Summarize the relationship between the two variables.,2057
+398,data/vision/scatter_058.png,scatter,Summarize the relationship between the two variables.,2058
+399,data/vision/scatter_059.png,scatter,Summarize the relationship between the two variables.,2059
+400,data/vision/scatter_060.png,scatter,Summarize the relationship between the two variables.,2060
+401,data/vision/scatter_061.png,scatter,Summarize the relationship between the two variables.,2061
+402,data/vision/scatter_062.png,scatter,Summarize the relationship between the two variables.,2062
+403,data/vision/scatter_063.png,scatter,Summarize the relationship between the two variables.,2063
+404,data/vision/scatter_064.png,scatter,Summarize the relationship between the two variables.,2064
+405,data/vision/scatter_065.png,scatter,Summarize the relationship between the two variables.,2065
+406,data/vision/scatter_066.png,scatter,Summarize the relationship between the two variables.,2066
+407,data/vision/scatter_067.png,scatter,Summarize the relationship between the two variables.,2067
+408,data/vision/scatter_068.png,scatter,Summarize the relationship between the two variables.,2068
+409,data/vision/scatter_069.png,scatter,Summarize the relationship between the two variables.,2069
+410,data/vision/scatter_070.png,scatter,Summarize the relationship between the two variables.,2070
+411,data/vision/scatter_071.png,scatter,Summarize the relationship between the two variables.,2071
+412,data/vision/scatter_072.png,scatter,Summarize the relationship between the two variables.,2072
+413,data/vision/scatter_073.png,scatter,Summarize the relationship between the two variables.,2073
+414,data/vision/scatter_074.png,scatter,Summarize the relationship between the two variables.,2074
+415,data/vision/scatter_075.png,scatter,Summarize the relationship between the two variables.,2075
+416,data/vision/scatter_076.png,scatter,Summarize the relationship between the two variables.,2076
+417,data/vision/scatter_077.png,scatter,Summarize the relationship between the two variables.,2077
+418,data/vision/scatter_078.png,scatter,Summarize the relationship between the two variables.,2078
+419,data/vision/scatter_079.png,scatter,Summarize the relationship between the two variables.,2079
+420,data/vision/scatter_080.png,scatter,Summarize the relationship between the two variables.,2080
+421,data/vision/scatter_081.png,scatter,Summarize the relationship between the two variables.,2081
+422,data/vision/scatter_082.png,scatter,Summarize the relationship between the two variables.,2082
+423,data/vision/scatter_083.png,scatter,Summarize the relationship between the two variables.,2083
+424,data/vision/scatter_084.png,scatter,Summarize the relationship between the two variables.,2084
+425,data/vision/scatter_085.png,scatter,Summarize the relationship between the two variables.,2085
+426,data/vision/scatter_086.png,scatter,Summarize the relationship between the two variables.,2086
+427,data/vision/scatter_087.png,scatter,Summarize the relationship between the two variables.,2087
+428,data/vision/scatter_088.png,scatter,Summarize the relationship between the two variables.,2088
+429,data/vision/scatter_089.png,scatter,Summarize the relationship between the two variables.,2089
+430,data/vision/scatter_090.png,scatter,Summarize the relationship between the two variables.,2090
+431,data/vision/scatter_091.png,scatter,Summarize the relationship between the two variables.,2091
+432,data/vision/scatter_092.png,scatter,Summarize the relationship between the two variables.,2092
+433,data/vision/scatter_093.png,scatter,Summarize the relationship between the two variables.,2093
+434,data/vision/scatter_094.png,scatter,Summarize the relationship between the two variables.,2094
+435,data/vision/scatter_095.png,scatter,Summarize the relationship between the two variables.,2095
+436,data/vision/scatter_096.png,scatter,Summarize the relationship between the two variables.,2096
+437,data/vision/scatter_097.png,scatter,Summarize the relationship between the two variables.,2097
+438,data/vision/scatter_098.png,scatter,Summarize the relationship between the two variables.,2098
+439,data/vision/scatter_099.png,scatter,Summarize the relationship between the two variables.,2099
+440,data/vision/scatter_100.png,scatter,Summarize the relationship between the two variables.,2100
+441,data/vision/scatter_101.png,scatter,Summarize the relationship between the two variables.,2101
+442,data/vision/scatter_102.png,scatter,Summarize the relationship between the two variables.,2102
+443,data/vision/scatter_103.png,scatter,Summarize the relationship between the two variables.,2103
+444,data/vision/scatter_104.png,scatter,Summarize the relationship between the two variables.,2104
+445,data/vision/scatter_105.png,scatter,Summarize the relationship between the two variables.,2105
+446,data/vision/scatter_106.png,scatter,Summarize the relationship between the two variables.,2106
+447,data/vision/scatter_107.png,scatter,Summarize the relationship between the two variables.,2107
+448,data/vision/scatter_108.png,scatter,Summarize the relationship between the two variables.,2108
+449,data/vision/scatter_109.png,scatter,Summarize the relationship between the two variables.,2109
+450,data/vision/scatter_110.png,scatter,Summarize the relationship between the two variables.,2110
+451,data/vision/scatter_111.png,scatter,Summarize the relationship between the two variables.,2111
+452,data/vision/scatter_112.png,scatter,Summarize the relationship between the two variables.,2112
+453,data/vision/scatter_113.png,scatter,Summarize the relationship between the two variables.,2113
+454,data/vision/scatter_114.png,scatter,Summarize the relationship between the two variables.,2114
+455,data/vision/scatter_115.png,scatter,Summarize the relationship between the two variables.,2115
+456,data/vision/scatter_116.png,scatter,Summarize the relationship between the two variables.,2116
+457,data/vision/scatter_117.png,scatter,Summarize the relationship between the two variables.,2117
+458,data/vision/scatter_118.png,scatter,Summarize the relationship between the two variables.,2118
+459,data/vision/scatter_119.png,scatter,Summarize the relationship between the two variables.,2119
+460,data/vision/scatter_120.png,scatter,Summarize the relationship between the two variables.,2120
+461,data/vision/scatter_121.png,scatter,Summarize the relationship between the two variables.,2121
+462,data/vision/scatter_122.png,scatter,Summarize the relationship between the two variables.,2122
+463,data/vision/scatter_123.png,scatter,Summarize the relationship between the two variables.,2123
+464,data/vision/scatter_124.png,scatter,Summarize the relationship between the two variables.,2124
+465,data/vision/scatter_125.png,scatter,Summarize the relationship between the two variables.,2125
+466,data/vision/scatter_126.png,scatter,Summarize the relationship between the two variables.,2126
+467,data/vision/scatter_127.png,scatter,Summarize the relationship between the two variables.,2127
+468,data/vision/scatter_128.png,scatter,Summarize the relationship between the two variables.,2128
+469,data/vision/scatter_129.png,scatter,Summarize the relationship between the two variables.,2129
+470,data/vision/scatter_130.png,scatter,Summarize the relationship between the two variables.,2130
+471,data/vision/scatter_131.png,scatter,Summarize the relationship between the two variables.,2131
+472,data/vision/scatter_132.png,scatter,Summarize the relationship between the two variables.,2132
+473,data/vision/scatter_133.png,scatter,Summarize the relationship between the two variables.,2133
+474,data/vision/scatter_134.png,scatter,Summarize the relationship between the two variables.,2134
+475,data/vision/scatter_135.png,scatter,Summarize the relationship between the two variables.,2135
+476,data/vision/scatter_136.png,scatter,Summarize the relationship between the two variables.,2136
+477,data/vision/scatter_137.png,scatter,Summarize the relationship between the two variables.,2137
+478,data/vision/scatter_138.png,scatter,Summarize the relationship between the two variables.,2138
+479,data/vision/scatter_139.png,scatter,Summarize the relationship between the two variables.,2139
+480,data/vision/scatter_140.png,scatter,Summarize the relationship between the two variables.,2140
+481,data/vision/scatter_141.png,scatter,Summarize the relationship between the two variables.,2141
+482,data/vision/scatter_142.png,scatter,Summarize the relationship between the two variables.,2142
+483,data/vision/scatter_143.png,scatter,Summarize the relationship between the two variables.,2143
+484,data/vision/scatter_144.png,scatter,Summarize the relationship between the two variables.,2144
+485,data/vision/scatter_145.png,scatter,Summarize the relationship between the two variables.,2145
+486,data/vision/scatter_146.png,scatter,Summarize the relationship between the two variables.,2146
+487,data/vision/scatter_147.png,scatter,Summarize the relationship between the two variables.,2147
+488,data/vision/scatter_148.png,scatter,Summarize the relationship between the two variables.,2148
+489,data/vision/scatter_149.png,scatter,Summarize the relationship between the two variables.,2149
+490,data/vision/scatter_150.png,scatter,Summarize the relationship between the two variables.,2150
+491,data/vision/scatter_151.png,scatter,Summarize the relationship between the two variables.,2151
+492,data/vision/scatter_152.png,scatter,Summarize the relationship between the two variables.,2152
+493,data/vision/scatter_153.png,scatter,Summarize the relationship between the two variables.,2153
+494,data/vision/scatter_154.png,scatter,Summarize the relationship between the two variables.,2154
+495,data/vision/scatter_155.png,scatter,Summarize the relationship between the two variables.,2155
+496,data/vision/scatter_156.png,scatter,Summarize the relationship between the two variables.,2156
+497,data/vision/scatter_157.png,scatter,Summarize the relationship between the two variables.,2157
+498,data/vision/scatter_158.png,scatter,Summarize the relationship between the two variables.,2158
+499,data/vision/scatter_159.png,scatter,Summarize the relationship between the two variables.,2159
+500,data/vision/scatter_160.png,scatter,Summarize the relationship between the two variables.,2160
+501,data/vision/scatter_161.png,scatter,Summarize the relationship between the two variables.,2161
+502,data/vision/scatter_162.png,scatter,Summarize the relationship between the two variables.,2162
+503,data/vision/scatter_163.png,scatter,Summarize the relationship between the two variables.,2163
+504,data/vision/scatter_164.png,scatter,Summarize the relationship between the two variables.,2164
+505,data/vision/scatter_165.png,scatter,Summarize the relationship between the two variables.,2165
+506,data/vision/scatter_166.png,scatter,Summarize the relationship between the two variables.,2166
+507,data/vision/scatter_167.png,scatter,Summarize the relationship between the two variables.,2167
+508,data/vision/scatter_168.png,scatter,Summarize the relationship between the two variables.,2168
+509,data/vision/scatter_169.png,scatter,Summarize the relationship between the two variables.,2169

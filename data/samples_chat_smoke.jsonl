@@ -1,0 +1,3 @@
+{"domain": "chat", "sample_id": 0, "prompt": "Which famous landmarks should I visit in London, beyond the usual ones?", "source": "ultrachat", "seed": 0}
+{"domain": "chat", "sample_id": 1, "prompt": "Write step-by-step instructions detailing how to make a creamy and tangy vegan cashew cheese, including a list of required ingredients and suggested serving methods. Include variations and suggestions for different flavors and textures.", "source": "ultrachat", "seed": 0}
+{"domain": "chat", "sample_id": 2, "prompt": "What are the classic cocktails that every bartender should know how to make and what are their ingredients?", "source": "ultrachat", "seed": 0}

@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.log
+check_box.log
+.env
+dist/
+third_party/
+*.tgz
+.DS_Store
+
+# Data: keep the tiny smoke sample and the chart manifest, not the images.
+data/*
+!data/samples_chat_smoke.jsonl
+!data/vision/
+data/vision/*
+!data/vision/charts.csv
+
+# Traces are large and reproducible.
+traces/
+
+# Results: keep the null-floor table; everything else is per-run.
+results/*
+!results/null_floors.csv
