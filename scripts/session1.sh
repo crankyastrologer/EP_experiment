@@ -140,7 +140,8 @@ stage_vision() {
     --csv "$REPO/data/vision/charts.csv" \
     --out "$REPO/traces/vision" \
     --model "$MODEL" --revision "$REV" \
-    2>&1 | tee -a "$RUNDIR/capture_vision.log"
+    2>&1 | tee -a "$RUNDIR/capture_vision.log" \
+    || echo "WARNING: vision capture failed; continuing" >&2
 }
 
 stage_paraphrase() {
@@ -150,13 +151,15 @@ stage_paraphrase() {
     --out "$REPO/data/paraphrase.jsonl" \
     --model "$MODEL" --revision "$REV" \
     --n "$N_PARAPHRASE" --variants 3 \
-    2>&1 | tee -a "$RUNDIR/paraphrase_gen.log"
+    2>&1 | tee -a "$RUNDIR/paraphrase_gen.log" \
+    || echo "WARNING: paraphrase generation failed; continuing" >&2
   run python -m moe_ep.capture_text \
     --samples "$REPO/data/paraphrase.jsonl" \
     --out "$REPO/traces/paraphrase" \
     --model "$MODEL" --revision "$REV" \
     --max-len 4096 \
-    2>&1 | tee -a "$RUNDIR/capture_paraphrase.log"
+    2>&1 | tee -a "$RUNDIR/capture_paraphrase.log" \
+    || echo "WARNING: paraphrase capture failed; continuing" >&2
 }
 
 stage_checks() {
@@ -168,7 +171,8 @@ stage_checks() {
     --out "$REPO/results/e0_checks.json" \
     --model "$MODEL" --revision "$REV" \
     --limit 2 --max-len 4096 --chunk-size 1024 \
-    2>&1 | tee -a "$RUNDIR/checks.log"
+    2>&1 | tee -a "$RUNDIR/checks.log" \
+    || echo "WARNING: trust checks failed; continuing" >&2
 }
 
 stage_sim() {
@@ -182,16 +186,19 @@ stage_sim() {
     [ -d "$t" ] || continue
     python -m moe_ep.eplb_sim --trace "$t" --out "$REPO/results/e7b_${d}_decode.csv" \
       --gpus 8 --tokens-per-step 128 --window 64 --interval 64 \
-      2>&1 | tee -a "$RUNDIR/e7b.log"
+      2>&1 | tee -a "$RUNDIR/e7b.log" \
+      || echo "WARNING: e7b ${d} decode failed; continuing" >&2
     python -m moe_ep.eplb_sim --trace "$t" --out "$REPO/results/e7b_${d}_prefill.csv" \
       --gpus 8 --tokens-per-step 2048 --window 64 --interval 64 \
-      2>&1 | tee -a "$RUNDIR/e7b.log"
+      2>&1 | tee -a "$RUNDIR/e7b.log" \
+      || echo "WARNING: e7b ${d} prefill failed; continuing" >&2
   done
   if [ -d "$REPO/traces/vision" ]; then
     python -m moe_ep.eplb_sim --trace "$REPO/traces/vision" \
       --out "$REPO/results/e7b_vision.csv" \
       --gpus 8 --tokens-per-step 256 --window 64 --interval 64 \
-      2>&1 | tee -a "$RUNDIR/e7b.log"
+      2>&1 | tee -a "$RUNDIR/e7b.log" \
+      || echo "WARNING: e7b vision failed; continuing" >&2
   fi
 }
 
@@ -207,7 +214,8 @@ stage_analyze() {
     cost="--cost-model $REPO/results/cost_model_h100.json"
   fi
   python -m moe_ep.analysis --traces "$REPO/traces" --out "$REPO/results/analysis" \
-    --gpus 8 --strategy greedy $cost 2>&1 | tee -a "$RUNDIR/analysis.log"
+    --gpus 8 --strategy greedy $cost 2>&1 | tee -a "$RUNDIR/analysis.log" \
+    || echo "WARNING: analysis failed; continuing" >&2
 }
 
 stage_precision() {
@@ -218,13 +226,15 @@ stage_precision() {
     --limit 8 --max-len 4096 \
     --fp8-model "$MODEL" --fp8-revision "$REV" \
     --bf16-model "$BF16_MODEL" --bf16-revision "$BF16_REV" \
-    2>&1 | tee -a "$RUNDIR/precision.log"
+    2>&1 | tee -a "$RUNDIR/precision.log" \
+    || echo "WARNING: precision check failed; continuing" >&2
 }
 
 stage_cost() {
   say "cost model sweep"
   run python -m moe_ep.bench_expert_mlp --dtype auto \
-    --out "$REPO/results/cost_model_h100" 2>&1 | tee -a "$RUNDIR/cost.log"
+    --out "$REPO/results/cost_model_h100" 2>&1 | tee -a "$RUNDIR/cost.log" \
+    || echo "WARNING: cost sweep failed; continuing" >&2
 }
 
 stage_pack() {
