@@ -143,6 +143,7 @@ REPO=/repo ./scripts/session1.sh checks       # determinism + chunked prefill
 REPO=/repo ./scripts/session1.sh precision    # FP8 vs bf16, ~2k tokens
 REPO=/repo ./scripts/session1.sh cost         # cost model
 REPO=/repo ./scripts/session1.sh sim          # E7b frozen/live simulation (CPU)
+REPO=/repo ./scripts/session1.sh analyze      # E1/E2/E3/E8/E9 CSV + JSON
 REPO=/repo TRACE_REPO=<you>/ep-traces-3.6 ./scripts/session1.sh pack
 ```
 

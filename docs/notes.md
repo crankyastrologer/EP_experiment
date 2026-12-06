@@ -350,7 +350,7 @@ chunked-prefill checks (E0a/E0c), paraphrase generation (E9), and a CPU E7b
 simulator for frozen vs live EPLB. Repo, CI and MIT license added.
 **Why:** the GPU run is one block; everything that can fail without a GPU has to
 fail now. The trust checks become results, not assumptions.
-**Evidence:** 46 tests; toy chunked prefill 100% identical at 32 tokens / 4
+**Evidence:** 52 tests; toy chunked prefill 100% identical at 32 tokens / 4
 chunks; paraphrase dry run builds 9 prompts; E7b toy run moves 8 entries =
 25.2 MB under live.
 **Caveat:** the toy validates the plumbing, not the 40-layer GDN/attention cache.
@@ -370,7 +370,7 @@ E0c on the real model is the check that matters.
 | M6 | 11-27 | transformers 5.x chat template returns `BatchEncoding`; 3.6 renders `<think>` by default | one normalisation helper; thinking mode logged |
 | M7 | 11-27 | 512x384 chart = 212 tokens (192 image + 20 text), grid 1x24x32; 510 charts ~ 108k image tokens | E8 meets the 100k-token rule |
 | M8 | 11-27 | 4060 bf16: 214 GB/s, expert floor 29 us, slope 3.1 us/token, n_break ~10 | harness sanity only; H100 numbers decide |
-| M9 | 12-06 | 46 tests; toy chunked prefill 100% identical (32 tokens, 4 chunks); E7b toy moves 8 entries = 25.2 MB under live | checks/sim plumbing works; H100 confirms |
+| M9 | 12-06 | 52 tests; toy chunked prefill 100% identical (32 tokens, 4 chunks); E7b toy moves 8 entries = 25.2 MB under live | checks/sim plumbing works; H100 confirms |
 
 ---
 
@@ -391,4 +391,4 @@ E0c on the real model is the check that matters.
 | 11-27 | local 4060 | env, hooks, toy text, toy VLM, null floors, docs | $0 |
 | 11-27 | local 4060 | capture_text core + 4 tests (17 total) | $0 |
 | 12-04 | local 4060 | data/generate/vision/precision/cost, session scripts, 28 tests | $0 |
-| 12-06 | local 4060 | repo + CI + license, E0a/E0c, E9, E7b, 46 tests | $0 |
+| 12-06 | local 4060 | repo + CI + license, E0a/E0c, E9, E7b, 52 tests | $0 |

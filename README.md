@@ -265,13 +265,14 @@ EP_experiment/
     checks.py               determinism + chunked-prefill invariance
     paraphrase.py           E9 rewrites, resumable, prompt-only capture
     eplb_sim.py             E7b window/interval EPLB simulation (CPU)
+    analysis.py             E1/E2/E3/E8/E9 CPU analysis -> CSV + JSON
     metrics.py              skew, imbalance, stability, recovery
     placement.py            linear / round-robin / greedy / replication
     costs.py                cost-model fit
     nulls.py                uniform null
     toy.py                  toy text-MoE rehearsal
     toy_vlm.py              toy vision rehearsal (2 images, interleaved)
-  tests/                    46 passing
+  tests/                    52 passing
   traces/ results/ data/    gitignored
   docs/deviations.md        empty until a prediction changes
   .github/workflows/ci.yml  pytest on push

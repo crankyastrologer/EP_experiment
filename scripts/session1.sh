@@ -195,6 +195,21 @@ stage_sim() {
   fi
 }
 
+stage_analyze() {
+  say "E1/E2/E3/E8/E9 analysis (CPU)"
+  if [ "$DRY_RUN" = "1" ]; then echo "+ moe_ep.analysis"; return 0; fi
+  if [ ! -d "$REPO/traces/text_chat" ]; then
+    echo "no text traces; skipping analysis"
+    return 0
+  fi
+  cost=""
+  if [ -f "$REPO/results/cost_model_h100.json" ]; then
+    cost="--cost-model $REPO/results/cost_model_h100.json"
+  fi
+  python -m moe_ep.analysis --traces "$REPO/traces" --out "$REPO/results/analysis" \
+    --gpus 8 --strategy greedy $cost 2>&1 | tee -a "$RUNDIR/analysis.log"
+}
+
 stage_precision() {
   say "FP8 vs bf16 routing (P9)"
   run python -m moe_ep.precision_check \
@@ -255,6 +270,7 @@ case "$STAGE" in
   precision) stage_precision ;;
   cost)      stage_cost ;;
   sim)       stage_sim ;;
+  analyze)   stage_analyze ;;
   pack)      stage_pack ;;
   all)
     stage_env
@@ -269,9 +285,10 @@ case "$STAGE" in
     stage_precision
     stage_cost
     stage_sim
+    stage_analyze
     stage_pack
     ;;
-  *) die "unknown stage '$STAGE' (env|smoke|download|data|generate|capture|paraphrase|vision|checks|precision|cost|sim|pack|all)" ;;
+  *) die "unknown stage '$STAGE' (env|smoke|download|data|generate|capture|paraphrase|vision|checks|precision|cost|sim|analyze|pack|all)" ;;
 esac
 
 say "done: $STAGE"
