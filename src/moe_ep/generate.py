@@ -54,40 +54,80 @@ def build_prompt_ids(tokenizer, prompt: str) -> list[int]:
     )
 
 
+def parse_jobs(samples: list[str] | None, out: str | None, jobs: list[str] | None) -> list[tuple[list[str], str]]:
+    """Normalise either --samples/--out or repeatable --job SAMPLES:OUT."""
+    parsed: list[tuple[list[str], str]] = []
+    if jobs:
+        for spec in jobs:
+            if ":" not in spec:
+                raise ValueError(f"--job must be SAMPLES:OUT, got {spec!r}")
+            src, dst = spec.rsplit(":", 1)
+            parsed.append(([src], dst))
+    if samples or out:
+        if not samples or not out:
+            raise ValueError("--samples and --out must be provided together")
+        parsed.append((samples, out))
+    if not parsed:
+        raise ValueError("provide --samples/--out or at least one --job SAMPLES:OUT")
+    return parsed
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--samples", nargs="+", required=True)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--samples", nargs="+", default=None)
+    ap.add_argument("--out", default=None)
+    ap.add_argument(
+        "--job",
+        action="append",
+        default=None,
+        help="repeatable SAMPLES:OUT pair to run in one vLLM model load",
+    )
     ap.add_argument("--model", default="Qwen/Qwen3.6-35B-A3B-FP8")
     ap.add_argument("--revision", default="c653bba46dfa06e9658dcc0b0dc87fe4685f14a2")
     ap.add_argument("--max-tokens", type=int, default=256)
     ap.add_argument("--max-model-len", type=int, default=8192)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--dry-run", action="store_true", help="tokenize and report, no vLLM")
     args = ap.parse_args()
 
+    job_specs = parse_jobs(args.samples, args.out, args.job)
+
     from transformers import AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
-    samples = read_samples(args.samples)
-    done = done_ids(args.out)
-    todo = [s for s in samples if int(s["sample_id"]) not in done]
-    if args.limit:
-        todo = todo[: args.limit]
-    print(f"{len(samples)} samples, {len(done)} already done, {len(todo)} to run")
+    max_prompt = args.max_model_len - args.max_tokens
+    prepared: list[tuple[str, list[tuple[dict, list[int]]]]] = []
 
-    prompts = [build_prompt_ids(tok, s["prompt"]) for s in todo]
-    if not prompts:
+    for sample_paths, out_dst in job_specs:
+        samples = read_samples(sample_paths)
+        done = done_ids(out_dst)
+        todo = [s for s in samples if int(s["sample_id"]) not in done]
+        if args.limit:
+            todo = todo[: args.limit]
+        print(f"[{out_dst}] {len(samples)} samples, {len(done)} already done, {len(todo)} to run")
+        if not todo:
+            continue
+        prompts = [build_prompt_ids(tok, s["prompt"]) for s in todo]
+        lens = sorted(len(p) for p in prompts)
+        print(
+            f"  prompt tokens: min {lens[0]}, p50 {lens[len(lens)//2]}, "
+            f"p95 {lens[int(len(lens)*0.95)]}, max {lens[-1]}"
+        )
+        kept = [(s, p) for s, p in zip(todo, prompts) if len(p) <= max_prompt]
+        skipped = len(todo) - len(kept)
+        if skipped:
+            print(
+                f"  WARNING: skipping {skipped} prompts exceeding "
+                f"max_model_len - max_tokens ({max_prompt})"
+            )
+        if kept:
+            prepared.append((out_dst, kept))
+
+    if not prepared:
         print("nothing to do")
         return 0
-    lens = sorted(len(p) for p in prompts)
-    print(
-        f"prompt tokens: min {lens[0]}, p50 {lens[len(lens)//2]}, "
-        f"p95 {lens[int(len(lens)*0.95)]}, max {lens[-1]}"
-    )
-    if max(lens) + args.max_tokens > args.max_model_len:
-        print(f"WARNING: longest prompt + max_tokens exceeds {args.max_model_len}")
 
     if args.dry_run:
         print("dry run: not loading vLLM")
@@ -108,34 +148,43 @@ def main() -> int:
         max_tokens=args.max_tokens,
         seed=args.seed,
     )
-    t0 = time.perf_counter()
-    outs = llm.generate([{"prompt_token_ids": p} for p in prompts], sp)
-
-    out_path = Path(args.out)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with out_path.open("a", encoding="utf-8") as fh:
-        for s, prompt_ids, o in zip(todo, prompts, outs):
-            rec = {
-                "domain": s["domain"],
-                "sample_id": int(s["sample_id"]),
-                "source": s.get("source"),
-                "prompt": s["prompt"],
-                "prompt_ids": prompt_ids,
-                "response": o.outputs[0].text,
-                "response_ids": list(o.outputs[0].token_ids),
-                "gen": {
-                    "model": args.model,
-                    "revision": args.revision,
-                    "temperature": 0.0,
-                    "top_p": 1.0,
-                    "max_tokens": args.max_tokens,
-                    "seed": args.seed,
-                },
-            }
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    dt = time.perf_counter() - t0
-    gen_tokens = sum(len(o.outputs[0].token_ids) for o in outs)
-    print(f"wrote {len(outs)} records in {dt:.0f}s ({gen_tokens} tokens, {gen_tokens/dt:.1f} tok/s)")
+    bs = max(1, args.batch_size)
+    for out_dst, kept in prepared:
+        t0 = time.perf_counter()
+        out_path = Path(out_dst)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        written, gen_tokens = 0, 0
+        with out_path.open("a", encoding="utf-8") as fh:
+            for start in range(0, len(kept), bs):
+                chunk = kept[start : start + bs]
+                outs = llm.generate([{"prompt_token_ids": p} for _, p in chunk], sp)
+                for (s, prompt_ids), o in zip(chunk, outs):
+                    rec = {
+                        "domain": s["domain"],
+                        "sample_id": int(s["sample_id"]),
+                        "source": s.get("source"),
+                        "prompt": s["prompt"],
+                        "prompt_ids": prompt_ids,
+                        "response": o.outputs[0].text,
+                        "response_ids": list(o.outputs[0].token_ids),
+                        "gen": {
+                            "model": args.model,
+                            "revision": args.revision,
+                            "temperature": 0.0,
+                            "top_p": 1.0,
+                            "max_tokens": args.max_tokens,
+                            "seed": args.seed,
+                        },
+                    }
+                    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    written += 1
+                    gen_tokens += len(o.outputs[0].token_ids)
+                fh.flush()
+        dt = time.perf_counter() - t0
+        print(
+            f"[{out_dst}] wrote {written} records in {dt:.0f}s "
+            f"({gen_tokens} tokens, {gen_tokens/max(dt, 1e-6):.1f} tok/s)"
+        )
     return 0
 
 

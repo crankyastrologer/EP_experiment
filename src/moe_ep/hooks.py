@@ -38,6 +38,8 @@ def find_gate_modules(model: torch.nn.Module) -> dict[int, torch.nn.Module]:
     """Map layer index -> gate module, for any wrapper depth."""
     gates: dict[int, torch.nn.Module] = {}
     for name, mod in model.named_modules():
+        if "mtp" in name.split("."):
+            continue
         m = _GATE_RE.search(name)
         if m and hasattr(mod, "top_k") and hasattr(mod, "num_experts"):
             layer = int(m.group(1))
@@ -69,7 +71,6 @@ class RouterCapture:
         self._handles: list[torch.utils.hooks.RemovableHandle] = []
         self._ids: dict[int, list[torch.Tensor]] = {}
         self._w: dict[int, list[torch.Tensor]] = {}
-        self._tok: dict[int, int] = {}
 
     # -- lifecycle ---------------------------------------------------------
     def __enter__(self) -> "RouterCapture":
@@ -99,8 +100,9 @@ class RouterCapture:
             if idx.ndim != 2:
                 raise RuntimeError(f"indices shape {tuple(idx.shape)}; expected [T, K]")
             # Stay on device: a blocking .cpu() here would drain the CUDA launch
-            # queue once per layer (40x per sample). 320 B/token is cheap to hold.
-            self._ids[layer].append(idx.detach().to(torch.uint8))
+            # queue once per layer (40x per sample). Keep int16 until take() so
+            # out-of-range expert ids (>255) cannot silently wrap on uint8 cast.
+            self._ids[layer].append(idx.detach().to(torch.int16))
             if self.keep_weights:
                 self._w[layer].append(output[-2].detach())
 
@@ -124,17 +126,23 @@ class RouterCapture:
             raise RuntimeError(f"layers disagree on token count: {sorted(counts)}")
         n = counts.pop()
         # [T, L, K] on device, then one host transfer for the whole sample.
-        ids = torch.stack(per_layer, dim=1).contiguous()
+        ids_raw = torch.stack(per_layer, dim=1).contiguous()
         weights = (
             torch.stack(per_layer_w, dim=1).to(torch.float16).contiguous()
             if self.keep_weights
             else None
         )
-        if ids.is_cuda:
-            ids = ids.cpu()
+        if ids_raw.is_cuda:
+            ids_raw = ids_raw.cpu()
         if weights is not None and weights.is_cuda:
             weights = weights.cpu()
         self.reset()
+        if int(ids_raw.min()) < 0 or int(ids_raw.max()) > 255:
+            raise ValueError(
+                f"expert id out of uint8 range [0, 255]: "
+                f"[{int(ids_raw.min())}, {int(ids_raw.max())}]"
+            )
+        ids = ids_raw.to(torch.uint8)
         out = Captured(expert_ids=ids, gate_weights=weights, layers=list(self.layers))
         validate(out)
         return out
@@ -145,11 +153,11 @@ def validate(c: Captured) -> None:
         raise ValueError(f"expert_ids dtype {c.expert_ids.dtype}")
     if c.expert_ids.ndim != 3:
         raise ValueError(f"expert_ids ndim {c.expert_ids.ndim}, want [T, L, K]")
-    if int(c.expert_ids.max()) > 255:
-        raise ValueError("expert id > 255 cannot be uint8")
     if c.gate_weights is not None:
         s = c.gate_weights.float().sum(dim=-1)
-        bad = (s - 1.0).abs() > 1e-3
+        # Qwen3.5/3.6 router casts top-k weights back to bf16 before returning,
+        # where summing 8 values can deviate from 1.0 by up to ~0.005-0.015.
+        bad = (s - 1.0).abs() > 2e-2
         if bool(bad.any()):
             raise ValueError(
                 f"gate weights do not sum to 1: max err {float((s-1).abs().max()):.4f}"

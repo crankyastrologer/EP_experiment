@@ -38,6 +38,34 @@ def expert_skew(load: np.ndarray) -> np.ndarray:
     return np.where(mean > 0, s, np.nan)
 
 
+def gini(load: np.ndarray) -> np.ndarray:
+    """Gini coefficient per row. [..., E] -> [...]. 0 = uniform, ~1 = single expert."""
+    arr = np.asarray(load, dtype=np.float64)
+    xs = np.sort(arr, axis=-1)
+    e = xs.shape[-1]
+    idx = np.arange(1, e + 1, dtype=np.float64)
+    total = xs.sum(axis=-1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        g = ((2.0 * idx - e - 1.0) * xs).sum(axis=-1) / (e * total)
+    return np.where(total > 0, g, np.nan)
+
+
+def topk_share(load: np.ndarray, k: int = 8) -> np.ndarray:
+    """Fraction of load captured by the top-k experts per row. [..., E] -> [...]."""
+    arr = np.asarray(load, dtype=np.float64)
+    k = min(k, arr.shape[-1])
+    xs = np.sort(arr, axis=-1)[..., -k:]
+    total = arr.sum(axis=-1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        s = xs.sum(axis=-1) / total
+    return np.where(total > 0, s, np.nan)
+
+
+def active_experts(load: np.ndarray) -> np.ndarray:
+    """Count of experts with >0 tokens per row. [..., E] -> [...]."""
+    return (np.asarray(load) > 0).sum(axis=-1)
+
+
 def gpu_costs(
     load_layer: np.ndarray,
     placement: Sequence[Sequence[int]],

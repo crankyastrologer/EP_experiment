@@ -16,7 +16,7 @@ fi
 uv pip install --python .venv/bin/python torch \
   --index-url https://download.pytorch.org/whl/cu128
 uv pip install --python .venv/bin/python \
-  "transformers>=4.57" datasets accelerate safetensors \
+  "transformers>=5.24,<6" datasets accelerate safetensors \
   "huggingface_hub>=0.30" numpy pandas pyarrow matplotlib pytest
 
 .venv/bin/python - <<'PY'

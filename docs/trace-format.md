@@ -60,7 +60,7 @@ wrong.
 | `pos` | int32 | position within the sample, 0-based |
 | `token_id` | int32 | duplicate of `tokens.npy`, for join sanity |
 | `modality` | string | `text` \| `image` — image = a vision patch token |
-| `image_id` | int32 | 0 when no image; otherwise the image's id in `meta.json` |
+| `image_id` | int32 | -1 when no image; otherwise the image's id in `meta.json` |
 | `paraphrase_id` | int32 | 0 for the canonical prompt; 1-3 for rewrites (E9) |
 | `is_generated` | bool | true for tokens produced by the model |
 | `is_template` | bool | true for chat-template / special tokens |
@@ -110,7 +110,7 @@ Required keys, all written by the capture script, none inferred later:
 ## Validation (must pass before a trace is used)
 
 1. Shape: `expert_ids.shape == (N, 40, 8)`, values in `[0, 255]`, and
-   `gate_weights` rows sum to 1 within 1e-3.
+   `gate_weights` rows sum to 1 within 2e-2 (bf16 rounding margin).
 2. E0a: recompute the router for one sample with no hooks; top-8 sets must match
    exactly.
 3. Hand-check 3 prompts (one text, one image, one paraphrase).

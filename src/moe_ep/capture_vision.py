@@ -112,6 +112,7 @@ def capture_images(model, processor, items, *, log=print) -> dict:
                     "token_id": ids.astype(np.int32),
                     "modality": np.where(mm == 1, "image", "text"),
                     "image_id": image_col,
+                    "chart_type": item.get("chart_type", "unknown"),
                     "paraphrase_id": 0,
                     "is_generated": False,
                     "is_template": np.isin(ids, list(special)),
@@ -147,7 +148,9 @@ def build_meta(args, bundle: dict, model_cfg, items: list[dict]) -> dict:
         "model": {
             "id": args.model,
             "revision": args.revision,
-            "quant": getattr(model_cfg, "quantization_config", None) and "fp8" or "bf16",
+            "quant": "bf16"
+            if args.weights_rung == "hf-bf16"
+            else (getattr(model_cfg, "quantization_config", None) and "fp8" or "bf16"),
             "weights_rung": args.weights_rung,
         },
         "datasets": {
@@ -187,11 +190,12 @@ def main() -> int:
 
     from transformers import AutoModelForImageTextToText, AutoProcessor
 
+    load_dtype = torch.bfloat16 if args.weights_rung == "hf-bf16" else "auto"
     processor = AutoProcessor.from_pretrained(args.model, revision=args.revision)
     model = AutoModelForImageTextToText.from_pretrained(
         args.model,
         revision=args.revision,
-        dtype="auto",
+        dtype=load_dtype,
         device_map={"": 0},
         attn_implementation="sdpa",
     ).eval()

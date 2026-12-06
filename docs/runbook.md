@@ -7,7 +7,7 @@ Exact commands. Prices and hosts change; the shape does not.
 ```bash
 cd ~/EP_experiment
 ./scripts/setup_local.sh
-PYTHONPATH=src .venv/bin/python -m pytest -q          # 28 tests
+PYTHONPATH=src .venv/bin/python -m pytest -q
 DRY_RUN=1 ./scripts/session1.sh all                  # the plan, no execution
 DRY_RUN=1 ./scripts/session2.sh                      # four configs, no execution
 ```
@@ -60,7 +60,7 @@ exits. Options, in order:
 2. Otherwise use a base image with a bash entrypoint (CUDA 13.x) and install
    the pinned stack:
    `pip install vllm==0.34.0 transformers==5.24.1 --extra-index-url https://download.pytorch.org/whl/cu130`
-   plus `datasets pandas pyarrow pillow` and a matching `torchvision`.
+   plus `datasets pandas pyarrow pillow matplotlib` and a matching `torchvision`.
 3. Do **not** kill PID 1: if the container's main process is `vllm serve`,
    killing it stops the pod and you lose the session.
 
@@ -121,7 +121,7 @@ docker run --gpus all --ipc=host --shm-size=16g --network host \
 
 ```bash
 cd /repo
-pip install datasets pandas pyarrow pillow          # usually present; cheap if not
+pip install datasets pandas pyarrow pillow matplotlib  # usually present; cheap if not
 python -c "import torchvision" || \
   pip install --index-url https://download.pytorch.org/whl/cu130 torchvision
 

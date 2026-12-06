@@ -24,7 +24,11 @@ import numpy as np
 from .placement import linear
 
 
-def step_loads(expert_ids: np.ndarray, tokens_per_step: int) -> np.ndarray:
+def step_loads(
+    expert_ids: np.ndarray,
+    tokens_per_step: int,
+    num_experts: int | None = None,
+) -> np.ndarray:
     """[N, L, K] -> [S, L, E] counts, S = floor(N / tokens_per_step)."""
     n, layers, _ = expert_ids.shape
     if tokens_per_step <= 0:
@@ -34,7 +38,8 @@ def step_loads(expert_ids: np.ndarray, tokens_per_step: int) -> np.ndarray:
         raise ValueError(
             f"{n} tokens < one step of {tokens_per_step}; lower --tokens-per-step"
         )
-    num_experts = int(expert_ids.max()) + 1
+    if num_experts is None:
+        num_experts = int(expert_ids.max()) + 1
     out = np.zeros((steps, layers, num_experts), dtype=np.int64)
     for s in range(steps):
         chunk = expert_ids[s * tokens_per_step : (s + 1) * tokens_per_step]
@@ -67,12 +72,20 @@ def rank_counts(load_layer: np.ndarray, copies: list[list[int]], gpus: int) -> n
 
 
 def step_rank_counts(
-    load_step: np.ndarray, copies: list[list[int]], gpus: int
+    load_step: np.ndarray,
+    copies: list[list[int]] | list[list[list[int]]],
+    gpus: int,
 ) -> np.ndarray:
-    """[L, E] -> [G], summed over layers (vLLM's balancedness does this)."""
+    """[L, E] -> [G], summed over layers (vLLM's balancedness does this).
+
+    `copies` may be either per-layer (`list[list[list[int]]]` of length L) or
+    a single placement (`list[list[int]]` of length E) applied to every layer.
+    """
+    per_layer = bool(copies and copies[0] and isinstance(copies[0][0], list))
     out = np.zeros(gpus, dtype=np.float64)
     for layer in range(load_step.shape[0]):
-        out += rank_counts(load_step[layer], copies, gpus)
+        layer_copies = copies[layer] if per_layer else copies
+        out += rank_counts(load_step[layer], layer_copies, gpus)
     return out
 
 
@@ -111,21 +124,34 @@ def assign_balanced(
 
     for _ in range(replicas):
         best = None  # (new_max, e, g, new_rank_load)
-        for e in range(num_experts):
-            c = len(copies[e])
-            if c == 0:
-                continue
-            for g in range(gpus):
-                if g in copies[e] or slots[g] >= cap:
-                    continue
-                new_load = rank_load.copy()
-                for h in copies[e]:
-                    new_load[h] -= float(load_sum[e]) / c
-                for h in copies[e] + [g]:
-                    new_load[h] += float(load_sum[e]) / (c + 1)
-                m = float(new_load.max())
-                if best is None or m < best[0]:
-                    best = (m, e, g, new_load)
+        open_gpus = [g for g in range(gpus) if slots[g] < cap]
+        if not open_gpus:
+            break
+        g_max = int(np.argmax(rank_load))
+        bottleneck_experts = [
+            e for e in range(num_experts) if g_max in copies[e] and len(copies[e]) < gpus
+        ]
+        all_experts = [
+            e for e in range(num_experts) if 0 < len(copies[e]) < gpus
+        ]
+        for pool in (bottleneck_experts, all_experts):
+            for e in pool:
+                c = len(copies[e])
+                load_e = float(load_sum[e])
+                delta_old = load_e / (c + 1) - load_e / c
+                add_new = load_e / (c + 1)
+                for g in open_gpus:
+                    if g in copies[e]:
+                        continue
+                    new_load = rank_load.copy()
+                    for h in copies[e]:
+                        new_load[h] += delta_old
+                    new_load[g] += add_new
+                    m = float(new_load.max())
+                    if best is None or m < best[0]:
+                        best = (m, e, g, new_load)
+            if best is not None:
+                break
         if best is None:
             break
         _, e, g, new_load = best
@@ -161,29 +187,31 @@ def simulate(
     replicas: int = 0,
     expert_bytes: int = 3_150_000,
 ) -> list[dict]:
-    """Replay [S, L, E] loads under a frozen or live placement."""
+    """Replay [S, L, E] loads under independent per-layer placements."""
     if window <= 0:
         raise ValueError("window must be positive")
     steps, layers, num_experts = loads.shape
-    copies = linear_copies(num_experts, gpus)
+    copies_per_layer = [linear_copies(num_experts, gpus) for _ in range(layers)]
     history: deque[np.ndarray] = deque(maxlen=window)
     rows: list[dict] = []
 
     for s in range(steps):
-        counts = step_rank_counts(loads[s], copies, gpus)
+        counts = step_rank_counts(loads[s], copies_per_layer, gpus)
         moved = 0
         moved_bytes = 0
 
-        per_expert = loads[s].sum(axis=0)
-        history.append(per_expert)
+        history.append(loads[s])
 
         live = interval > 0
         if live and len(history) == window and (s + 1) % interval == 0:
-            target = np.sum(np.stack(list(history)), axis=0)
-            new_copies = assign_balanced(target, gpus, replicas)
-            moved = pair_changes(copies, new_copies)
+            target = np.sum(np.stack(list(history)), axis=0)  # [L, E]
+            new_per_layer = []
+            for layer in range(layers):
+                new_c = assign_balanced(target[layer], gpus, replicas)
+                moved += pair_changes(copies_per_layer[layer], new_c)
+                new_per_layer.append(new_c)
             moved_bytes = moved * expert_bytes
-            copies = new_copies
+            copies_per_layer = new_per_layer
 
         rows.append(
             {
@@ -227,7 +255,9 @@ def main() -> int:
 
     trace = load_trace(args.trace)
     ids = trace["expert_ids"]
-    loads = step_loads(ids, args.tokens_per_step)
+    meta_e = trace.get("meta", {}).get("capture", {}).get("num_experts")
+    num_experts = int(meta_e) if meta_e else None
+    loads = step_loads(ids, args.tokens_per_step, num_experts=num_experts)
     if args.limit_steps:
         loads = loads[: args.limit_steps]
 

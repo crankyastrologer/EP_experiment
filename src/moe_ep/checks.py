@@ -12,6 +12,7 @@ Both are cheap. Run them before quoting any trace result.
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 from pathlib import Path
 
@@ -23,10 +24,12 @@ from .precision_check import compare_sets
 
 
 def _chunk_forward(model, chunk: torch.Tensor, past, attn, start: int):
+    params = inspect.signature(model.forward).parameters
+    cache_key = "cache" if "cache" in params else "past_key_values"
     kwargs = {
         "input_ids": chunk,
         "attention_mask": attn[:, : start + chunk.shape[1]],
-        "past_key_values": past,
+        cache_key: past,
         "use_cache": True,
     }
     cache_pos = torch.arange(start, start + chunk.shape[1], device=chunk.device)
@@ -61,6 +64,18 @@ def capture_chunked(model, ids: torch.Tensor, chunk_size: int) -> np.ndarray:
     if len(parts) == 1:
         return parts[0]
     return np.concatenate(parts, axis=0)
+
+
+def no_hook_invariance(model, ids: torch.Tensor) -> dict:
+    """E0a: verify RouterCapture hooks do not perturb forward output logits."""
+    with torch.no_grad():
+        clean = model(input_ids=ids, use_cache=False).logits
+    with torch.no_grad(), RouterCapture(model) as cap:
+        hooked = model(input_ids=ids, use_cache=False).logits
+    cap.take()
+    exact = bool(torch.equal(clean, hooked))
+    max_diff = float((clean.float() - hooked.float()).abs().max().item())
+    return {"exact": exact, "max_abs_diff": max_diff}
 
 
 def determinism(model, ids: torch.Tensor, runs: int = 2) -> dict:
@@ -103,6 +118,7 @@ def _run_toy(args) -> dict:
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     model.to(dev)
     ids = torch.randint(0, cfg.vocab_size, (1, args.max_len), device=dev)
+    no_hook = no_hook_invariance(model, ids)
     det = determinism(model, ids, runs=2)
     chunk = chunked_invariance(model, ids, chunk_size=args.chunk_size)
     return {
@@ -110,6 +126,7 @@ def _run_toy(args) -> dict:
         "device": dev,
         "layers": cfg.num_hidden_layers,
         "experts": cfg.num_experts,
+        "no_hook": no_hook,
         "determinism": det,
         "chunked": chunk,
     }
@@ -136,12 +153,20 @@ def _run_real(args) -> dict:
         _, full_ids = encode(tok, s)
         ids_np = full_ids[: args.max_len]
         ids = torch.tensor(ids_np, device=dev)[None]
+        # Ensure we actually exercise multi-chunk KV caching even on short prompts.
+        eff_chunk = (
+            args.chunk_size
+            if len(ids_np) > args.chunk_size
+            else max(1, len(ids_np) // 4)
+        )
+        no_hook = no_hook_invariance(model, ids)
         det = determinism(model, ids, runs=2)
-        chunk = chunked_invariance(model, ids, chunk_size=args.chunk_size)
+        chunk = chunked_invariance(model, ids, chunk_size=eff_chunk)
         out.append(
             {
                 "sample_id": s.sample_id,
                 "tokens": int(len(ids_np)),
+                "no_hook": no_hook,
                 "determinism": det,
                 "chunked": chunk,
             }
@@ -168,13 +193,15 @@ def main() -> int:
             ap.error("--samples is required unless --toy")
         result = _run_real(args)
 
-    # P10: >= 99.9% identical sets; determinism must be exact.
+    # P10: >= 99.9% identical sets; no-hook and determinism must be exact.
     checks = []
     if args.toy:
+        checks.append(result["no_hook"]["exact"])
         checks.append(result["determinism"]["exact"])
         checks.append(result["chunked"]["exact_agreement"] >= 0.999)
     else:
         for s in result["samples"]:
+            checks.append(s["no_hook"]["exact"])
             checks.append(s["determinism"]["exact"])
             checks.append(s["chunked"]["exact_agreement"] >= 0.999)
     result["summary"] = {"pass": all(checks), "checks": len(checks)}

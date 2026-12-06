@@ -81,17 +81,18 @@ def _fp8_weights(device):
 def _fp8_fn(backend, w1, w2):
     import torch.nn.functional as F
 
+    scale = torch.tensor(1.0, device=w1.device, dtype=torch.float32)
     if backend == "vllm":
         from vllm import _custom_ops as ops
 
         def mm(a, b):
-            return ops.cutlass_scaled_mm(a, b, 1.0, 1.0, out_dtype=torch.bfloat16)
+            return ops.cutlass_scaled_mm(a, b, scale, scale, out_dtype=torch.bfloat16)
 
     else:
 
         def mm(a, b):
             return torch._scaled_mm(
-                a, b, scale_a=1.0, scale_b=1.0, out_dtype=torch.bfloat16
+                a, b, scale_a=scale, scale_b=scale, out_dtype=torch.bfloat16
             )
 
     def f(x):
@@ -147,8 +148,9 @@ def main() -> int:
         for cand in ("vllm", "torch"):
             try:
                 f = _fp8_fn(cand, w1, w2)
-                x = torch.randn(8, HIDDEN, device=device, dtype=torch.bfloat16)
-                f(x)
+                for probe_n in (1, 8):
+                    x = torch.randn(probe_n, HIDDEN, device=device, dtype=torch.bfloat16)
+                    f(x)
                 torch.cuda.synchronize()
                 fn, backend = f, f"fp8_{cand}"
                 break

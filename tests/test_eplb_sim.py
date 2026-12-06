@@ -89,3 +89,18 @@ def test_simulate_replicas_split_a_single_hot_expert():
     assert es.summarise(rep)["balancedness_mean"] > es.summarise(no_rep)[
         "balancedness_mean"
     ]
+
+
+def test_simulate_is_per_layer_and_counts_all_layers():
+    # Layer 0 hot on experts 0,1,2,3 (GPUs 0,1 under linear);
+    # Layer 1 hot on experts 0,1,4,5 (GPUs 0,2 under linear).
+    # Summed linear counts are [40, 20, 20, 0] -> balancedness 0.5.
+    # Per-layer EPLB spreads each layer's 4 hot experts 1 per GPU -> [20,20,20,20] (1.0).
+    loads = np.zeros((4, 2, 8), dtype=np.int64)
+    loads[:, 0, [0, 1, 2, 3]] = 10
+    loads[:, 1, [0, 1, 4, 5]] = 10
+    frozen = es.simulate(loads, 4, window=1, interval=0)
+    live = es.simulate(loads, 4, window=1, interval=1)
+    assert es.summarise(live)["balancedness_mean"] > es.summarise(frozen)["balancedness_mean"]
+    assert live[-1]["balancedness"] == pytest.approx(1.0)
+    assert sum(r["moved_entries"] for r in live) >= 4

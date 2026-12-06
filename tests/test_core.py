@@ -87,3 +87,40 @@ def test_fit_slope_recovers_marginal_cost():
     assert m.t_mem == 1e-3
     assert m.a == 0.0
     assert m.n_break == pytest.approx(1e-3 / b)
+
+
+def test_cost_model_zero_tokens_is_zero():
+    cm = CostModel(t_mem=0.02, a=0.001, b=1e-4)
+    assert float(cm(0.0)) == 0.0
+    assert cm(np.array([0.0, 1.0])).tolist() == pytest.approx([0.0, 0.02])
+    # Decode B=1: all 8 active experts on GPU 0 under linear EP8 -> imbalance = 8.0
+    load = np.zeros((1, 256), dtype=np.int64)
+    load[0, :8] = 1
+    assert metrics.gpu_imbalance(load, placement.linear(256, 8), cm) == pytest.approx(8.0)
+
+
+def test_replicate_handles_multiple_hot_experts():
+    load = np.zeros(16, dtype=np.float64)
+    load[0] = 100.0
+    load[1] = 99.0
+    load[2:] = 1.0
+    cost = CostModel(t_mem=0.0, a=0.0, b=1.0)
+    base = placement.greedy(load, 4, cost)
+    rep = placement.replicate(load, 4, cost, n_replicas=4, base=base)
+    assert sum(len(g) for g in rep) > 17  # must not stop after only 1 replica
+    c0 = metrics.gpu_costs(load, base, cost).max()
+    c1 = metrics.gpu_costs(load, rep, cost).max()
+    assert c1 < c0 * 0.7
+
+
+def test_gini_topk_share_and_active_experts():
+    uniform = np.full((2, 16), 4.0)
+    assert metrics.gini(uniform).tolist() == pytest.approx([0.0, 0.0])
+    assert metrics.topk_share(uniform, k=4).tolist() == pytest.approx([0.25, 0.25])
+    assert metrics.active_experts(uniform).tolist() == [16, 16]
+
+    concentrated = np.zeros((1, 16), dtype=np.float64)
+    concentrated[0, 0] = 100.0
+    assert metrics.gini(concentrated)[0] == pytest.approx(15.0 / 16.0)
+    assert metrics.topk_share(concentrated, k=1)[0] == pytest.approx(1.0)
+    assert metrics.active_experts(concentrated)[0] == 1

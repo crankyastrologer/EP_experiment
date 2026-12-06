@@ -89,7 +89,13 @@ def main(out_root: str = "traces") -> int:
         "captured_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "model": {"id": "toy-qwen3.5-moe", "revision": "random-init", "quant": "none"},
         "dataset": {"id": "random-ids", "n_samples": 2},
-        "capture": {"engine": "transformers", "device": dev, "layers": 2, "top_k": 2},
+        "capture": {
+            "engine": "transformers",
+            "device": dev,
+            "layers": 2,
+            "top_k": 2,
+            "num_experts": cfg.num_experts,
+        },
         "counts": {"tokens": n_tok, "samples": 2},
         "notes": "rehearsal only; 2 layers, 8 experts, random weights",
     }

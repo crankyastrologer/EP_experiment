@@ -84,45 +84,57 @@ def replicate(
     n_replicas: int,
     base: list[list[int]] | None = None,
 ) -> list[list[int]]:
-    """Add `n_replicas` copies of the hottest experts, each to the GPU where the
-    copy reduces the max GPU cost most. Equal memory budget = same total slots.
+    """Add up to `n_replicas` copies of experts on the bottleneck GPU, each
+    time choosing the (expert, target GPU) pair that reduces max GPU cost most.
     """
     if base is None:
         base = greedy(load, gpus, cost)
     placement = [list(x) for x in base]
-    for _ in range(n_replicas):
-        # hottest expert by standalone cost, not yet on every GPU
-        order = np.argsort(load)[::-1]
-        pick = None
-        for e in order:
-            if sum(e in p for p in placement) < gpus:
-                pick = int(e)
-                break
-        if pick is None:
-            break
-        # current max cost, and the best GPU to add a copy on
-        def total(g: int) -> float:
-            counts = {}
-            for p in placement:
-                for x in p:
-                    counts[x] = counts.get(x, 0) + 1
-            return sum(
-                float(cost(np.array([load[x] / counts[x]]))[0]) for x in set(placement[g])
-            )
+    num_experts = len(load)
+    owners: list[list[int]] = [[] for _ in range(num_experts)]
+    for g, experts in enumerate(placement):
+        for e in experts:
+            owners[e].append(g)
 
-        cur = max(total(g) for g in range(gpus))
-        best_g, best_gain = -1, 0.0
-        for g in range(gpus):
-            if pick in placement[g]:
+    def _expert_cost(e: int, copies: int) -> float:
+        return float(cost(np.array([load[e] / copies]))[0])
+
+    totals = np.zeros(gpus, dtype=np.float64)
+    for e in range(num_experts):
+        c = len(owners[e])
+        if c > 0:
+            ec = _expert_cost(e, c)
+            for g in owners[e]:
+                totals[g] += ec
+
+    for _ in range(n_replicas):
+        cur_max = float(totals.max())
+        g_max = int(np.argmax(totals))
+        best_move: tuple[float, int, int, np.ndarray] | None = None
+        # Only experts currently placed on the bottleneck GPU can lower cur_max.
+        for e in set(placement[g_max]):
+            c = len(owners[e])
+            if c == 0 or c >= gpus or load[e] <= 0:
                 continue
-            placement[g].append(pick)
-            after = max(total(h) for h in range(gpus))
-            placement[g].pop()
-            if cur - after > best_gain:
-                best_g, best_gain = g, cur - after
-        if best_g < 0:
+            old_c = _expert_cost(e, c)
+            new_c = _expert_cost(e, c + 1)
+            delta_existing = new_c - old_c
+            for g in range(gpus):
+                if g in owners[e]:
+                    continue
+                cand = totals.copy()
+                for h in owners[e]:
+                    cand[h] += delta_existing
+                cand[g] += new_c
+                after_max = float(cand.max())
+                gain = cur_max - after_max
+                if gain > 1e-12 and (best_move is None or gain > best_move[0]):
+                    best_move = (gain, e, g, cand)
+        if best_move is None:
             break
-        placement[best_g].append(pick)
+        _, pick_e, pick_g, totals = best_move
+        placement[pick_g].append(pick_e)
+        owners[pick_e].append(pick_g)
     return placement
 
 
@@ -137,7 +149,8 @@ def build(
     """[L, E] loads -> per-layer placement. Fits one strategy per layer.
 
     Strategies: "linear", "round_robin", "greedy", "greedy_replicated".
-    Replication uses ceil(E/G) + n_replicas slots per rank on average.
+    Replication adds up to `n_replicas` extra slots per layer (`n_replicas / G`
+    extra slots per rank on average).
     """
     out = []
     for layer in range(loads.shape[0]):

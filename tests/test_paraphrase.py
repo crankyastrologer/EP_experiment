@@ -58,3 +58,20 @@ def test_record_is_capture_compatible():
     assert rec["response"] == ""
     assert rec["paraphrase_id"] == 2
     assert rec["style"] == "casual"
+
+
+def test_clean_rewrite_strips_think_block():
+    assert pp.clean_rewrite("<think>\nPlan...\n</think>\n\nHow is the sky blue?\n") == "How is the sky blue?"
+
+
+def test_base_records_emit_paraphrase_id_zero_and_skip_done():
+    bases = [
+        {"domain": "chat", "sample_id": 1, "prompt": "a"},
+        {"domain": "chat", "sample_id": 2, "prompt": "b"},
+    ]
+    rows = pp.base_records(bases, done={(1, 0), (2, 1)})
+    assert len(rows) == 1
+    assert rows[0]["sample_id"] == 2
+    assert rows[0]["paraphrase_id"] == 0
+    assert rows[0]["prompt"] == "b"
+    assert rows[0]["response"] == ""

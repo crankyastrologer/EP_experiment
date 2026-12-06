@@ -163,7 +163,13 @@ def main(out_root: str = "traces") -> int:
                 "grid_thw": [list(GRID)] * N_IMAGES,
             }
         },
-        "capture": {"engine": "transformers", "device": dev, "layers": 2, "top_k": 2},
+        "capture": {
+            "engine": "transformers",
+            "device": dev,
+            "layers": 2,
+            "top_k": 2,
+            "num_experts": cfg.text_config.num_experts,
+        },
         "counts": {"tokens": len(ids), "image_tokens": int(sum(types)), "samples": 1},
         "notes": "vision rehearsal only; random vision weights",
     }

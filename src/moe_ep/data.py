@@ -127,8 +127,6 @@ def sample_domain(
             except Exception:
                 continue
             rows.append({"prompt": prompt, "source": src.name})
-            if len(rows) >= per_source * 4:
-                break
         random.Random(seed).shuffle(rows)
         for row in rows[:per_source]:
             out.append(

@@ -67,7 +67,7 @@ QLoRA-free determinism (same input, same top-8).
 | Checkpoint | 34.9 GB, **42 shards** (`layers-<i>.safetensors` + `outside.safetensors`), block FP8 128x128 | HF API |
 | Expert size | 3.15 M params = 3.15 MB at FP8 | config arithmetic |
 | Dropless | HF processes every assigned token (`torch.where` per expert); vLLM pads, never drops | HF code; vLLM FusedMoE |
-| Datasets | ultrachat_200k, WildChat, humaneval, mbpp, gsm8k, MATH-500, aya, IndicQA — public, ungated | HF API |
+| Datasets | ultrachat_200k, humaneval, mbpp, gsm8k, MATH-500, wikimedia/wikipedia (20231101.hi) — public, ungated | HF API |
 | vLLM | v0.34.0 supports the arch and EPLB; only `linear` placement is loadable; `round_robin` silently falls back | `docs/vllm-support.md` |
 | Vision path | `Qwen3_5MoeForConditionalGeneration` with `pixel_values` + `image_grid_thw`; image tokens interleave in the text sequence | modeling code |
 

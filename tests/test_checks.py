@@ -1,6 +1,12 @@
 import torch
 
-from moe_ep.checks import capture_chunked, capture_full, chunked_invariance, determinism
+from moe_ep.checks import (
+    capture_chunked,
+    capture_full,
+    chunked_invariance,
+    determinism,
+    no_hook_invariance,
+)
 from moe_ep.toy import tiny_config
 
 
@@ -30,3 +36,11 @@ def test_toy_chunked_matches_full():
     r = chunked_invariance(model, ids, chunk_size=6)
     assert r["exact_agreement"] == 1.0
     assert r["n_chunks"] == 4
+
+
+def test_toy_no_hook_invariance():
+    cfg, model = _toy_model()
+    ids = torch.randint(0, cfg.vocab_size, (1, 16))
+    r = no_hook_invariance(model, ids)
+    assert r["exact"] is True
+    assert r["max_abs_diff"] == 0.0

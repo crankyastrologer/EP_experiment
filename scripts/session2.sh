@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # session2.sh — 8x H100, <= 50 min: real EP, linear placement only, text only.
 #
-# Four launches at most:
+# Four default launches (+ optional ep8_no_eplb baseline for logging-overhead check):
 #   ep8_frozen   DP=8, EPLB on but never rebalances (R=0, huge interval)
 #   ep8_live     DP=8, EPLB with R=8, window/interval 64
 #   ep4_frozen   DP=4, frozen
 #   ep2_frozen   DP=2, frozen (only if time)
+#   ep8_no_eplb  DP=8, EPLB completely disabled (optional throughput control)
 #
-# Each launch: vllm serve (EP, allgather_reducescatter), wait for /health, run a
-# fixed random-prompt replay, scrape the EPLB balancedness lines, kill.
+# Replays real prompts from `data/samples_chat.jsonl` via `moe_ep.bench_replay`
+# when available (matching Session 1 traces); falls back to `vllm bench serve
+# --dataset-name random` if missing or if `USE_RANDOM=1`.
 #
 #   ./session2.sh                 # all four, in order
 #   CONFIGS="ep8_frozen ep8_live" ./session2.sh
@@ -31,6 +33,9 @@ OUT="${OUT:-$REPO/results/e7_ep/$(date -u +%Y%m%d-%H%M%S)}"
 CONFIGS="${CONFIGS:-ep8_frozen ep8_live ep4_frozen ep2_frozen}"
 NUM_PROMPTS="${NUM_PROMPTS:-200}"
 MAX_CONC="${MAX_CONC:-32}"
+REPLAY_SAMPLES="${REPLAY_SAMPLES:-$REPO/data/samples_chat.jsonl}"
+USE_RANDOM="${USE_RANDOM:-0}"
+export PYTHONPATH="$REPO/src:${PYTHONPATH:-}"
 
 say() { printf '\n== %s  %s\n' "$*" "$(date -u +%H:%M:%S)"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -41,17 +46,18 @@ LIVE='{"num_redundant_experts":8,"step_interval":64,"window_size":64,"log_balanc
 
 gpus_for() {
   case "$1" in
-    ep8_frozen|ep8_live) echo "0,1,2,3,4,5,6,7" ;;
-    ep4_frozen)          echo "0,1,2,3" ;;
-    ep2_frozen)          echo "0,1" ;;
+    ep8_frozen|ep8_live|ep8_no_eplb) echo "0,1,2,3,4,5,6,7" ;;
+    ep4_frozen)                      echo "0,1,2,3" ;;
+    ep2_frozen)                      echo "0,1" ;;
     *) return 1 ;;
   esac
 }
 
 eplb_for() {
   case "$1" in
-    ep8_live) echo "$LIVE" ;;
-    *)        echo "$FROZEN" ;;
+    ep8_live)    echo "$LIVE" ;;
+    ep8_no_eplb) echo "" ;;
+    *)           echo "$FROZEN" ;;
   esac
 }
 
@@ -83,10 +89,21 @@ run_config() {
   log="$OUT/$name.server.log"
   say "$name: DP=$ngpu gpus=$gpus"
 
+  local eplb_cfg
+  eplb_cfg="$(eplb_for "$name")"
   if [ "$DRY_RUN" = "1" ]; then
-    echo "CUDA_VISIBLE_DEVICES=$gpus vllm serve $MODEL --data-parallel-size $ngpu ..."
-    echo "vllm bench serve --model $SERVED --dataset-name random ..."
+    echo "CUDA_VISIBLE_DEVICES=$gpus vllm serve $MODEL --data-parallel-size $ngpu ${eplb_cfg:+--enable-eplb }..."
+    if [ "$USE_RANDOM" != "1" ] && [ -f "$REPLAY_SAMPLES" ]; then
+      echo "python -m moe_ep.bench_replay --samples $REPLAY_SAMPLES --model $SERVED --num-prompts $NUM_PROMPTS --max-concurrency $MAX_CONC"
+    else
+      echo "vllm bench serve --model $SERVED --dataset-name random ..."
+    fi
     return 0
+  fi
+
+  local eplb_args=()
+  if [ -n "$eplb_cfg" ]; then
+    eplb_args=(--enable-eplb --eplb-config "$eplb_cfg")
   fi
 
   CUDA_VISIBLE_DEVICES="$gpus" vllm serve "$MODEL" \
@@ -98,8 +115,7 @@ run_config() {
     --all2all-backend allgather_reducescatter \
     --max-model-len 8192 \
     --gpu-memory-utilization 0.9 \
-    --enable-eplb \
-    --eplb-config "$(eplb_for "$name")" \
+    "${eplb_args[@]}" \
     > "$log" 2>&1 &
   local pid=$!
 
@@ -117,26 +133,42 @@ run_config() {
   fi
   echo "healthy after $(( $(date +%s) - start_ts ))s" 2>/dev/null || true
 
-  vllm bench serve \
-    --model "$SERVED" \
-    --tokenizer "$MODEL" \
-    --dataset-name random \
-    --num-prompts "$NUM_PROMPTS" \
-    --random-input-len 512 \
-    --random-output-len 128 \
-    --max-concurrency "$MAX_CONC" \
-    --seed 0 \
-    > "$OUT/$name.bench.txt" 2>&1 || echo "bench failed; see $OUT/$name.bench.txt"
+  if [ "$USE_RANDOM" != "1" ] && [ -f "$REPLAY_SAMPLES" ]; then
+    python -m moe_ep.bench_replay \
+      --samples "$REPLAY_SAMPLES" \
+      --model "$SERVED" \
+      --num-prompts "$NUM_PROMPTS" \
+      --max-tokens 128 \
+      --max-concurrency "$MAX_CONC" \
+      --seed 0 \
+      --json-out "$OUT/$name.bench.json" \
+      > "$OUT/$name.bench.txt" 2>&1 || echo "replay bench failed; see $OUT/$name.bench.txt"
+  else
+    vllm bench serve \
+      --model "$SERVED" \
+      --tokenizer "$MODEL" \
+      --dataset-name random \
+      --num-prompts "$NUM_PROMPTS" \
+      --random-input-len 512 \
+      --random-output-len 128 \
+      --max-concurrency "$MAX_CONC" \
+      --seed 0 \
+      > "$OUT/$name.bench.txt" 2>&1 || echo "bench failed; see $OUT/$name.bench.txt"
+  fi
 
   kill "$pid" 2>/dev/null || true
+  pkill -TERM -P "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
-  sleep 3
+  for _ in $(seq 1 10); do
+    curl -sf "http://127.0.0.1:8000/health" >/dev/null 2>&1 || break
+    sleep 2
+  done
+  sleep 2
   scrape_eplb "$log" "$OUT/$name.eplb.csv"
 }
 
 main() {
-  [ "$DRY_RUN" = "1" ] || { command -v vllm >/dev/null || die "vllm not on PATH"; command -v curl >/dev/null || die "curl missing"; }
-  mkdir -p "$OUT"
+  [ "$DRY_RUN" = "1" ] || { command -v vllm >/dev/null || die "vllm not on PATH"; command -v curl >/dev/null || die "curl missing"; mkdir -p "$OUT"; }
   say "session2 -> $OUT"
 
   if [ "$DRY_RUN" != "1" ]; then

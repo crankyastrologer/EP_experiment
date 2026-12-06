@@ -4,20 +4,29 @@ Run locally (no model weights needed):
     .venv/bin/python scripts/probe_vision.py
 """
 
+import argparse
 import json
+from pathlib import Path
 
 from PIL import Image
 from transformers import AutoProcessor
 
 MODEL = "Qwen/Qwen3.6-35B-A3B-FP8"
+REV = "c653bba46dfa06e9658dcc0b0dc87fe4685f14a2"
+DEFAULT_IMG = Path(__file__).resolve().parent.parent / "data/vision/line_000.png"
 
 
 def main() -> None:
-    proc = AutoProcessor.from_pretrained(MODEL)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--image", default=str(DEFAULT_IMG))
+    ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--revision", default=REV)
+    args = ap.parse_args()
+
+    proc = AutoProcessor.from_pretrained(args.model, revision=args.revision)
     print("processor:", type(proc).__name__)
 
-    path = "data/vision/line_000.png"
-    img = Image.open(path).convert("RGB")
+    img = Image.open(args.image).convert("RGB")
     messages = [
         {
             "role": "user",

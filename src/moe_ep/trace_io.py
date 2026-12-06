@@ -95,7 +95,7 @@ def validate_trace(run_dir: str | Path, exp_layers: int = 40, exp_k: int = 8) ->
             problems.append(f"gate_weights shape {gw.shape} != {ids.shape}")
         else:
             err = np.abs(gw.astype(np.float32).sum(-1) - 1.0).max()
-            if err > 1e-3:
+            if err > 2e-2:
                 problems.append(f"gate weights sum err {err:.4f}")
     return problems
 

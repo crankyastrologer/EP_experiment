@@ -26,7 +26,8 @@ class CostModel:
 
     def __call__(self, n: np.ndarray | float) -> np.ndarray:
         n = np.asarray(n, dtype=np.float64)
-        return np.maximum(self.t_mem, self.a + self.b * n)
+        active = np.maximum(self.t_mem, self.a + self.b * n)
+        return np.where(n > 0, active, 0.0)
 
     @property
     def n_break(self) -> float:

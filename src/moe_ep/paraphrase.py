@@ -11,8 +11,37 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import time
 from pathlib import Path
+
+_THINK_RE = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
+
+
+def clean_rewrite(text: str) -> str:
+    """Strip any stray <think>...</think> block and surrounding whitespace."""
+    return _THINK_RE.sub("", text).strip()
+
+
+def base_records(bases: list[dict], done: set[tuple[int, int]]) -> list[dict]:
+    """Emit canonical paraphrase_id=0 rows not already present in output."""
+    out = []
+    for b in bases:
+        sid = int(b["sample_id"])
+        if (sid, 0) in done:
+            continue
+        out.append(
+            {
+                "domain": b.get("domain", "chat"),
+                "sample_id": sid,
+                "paraphrase_id": 0,
+                "base_prompt": b["prompt"],
+                "style": "original",
+                "prompt": b["prompt"],
+                "response": "",
+            }
+        )
+    return out
 
 # id -> (name, instruction). Distinct instructions, same temperature 0, give
 # reproducible diversity without sampling randomness.
@@ -107,7 +136,7 @@ def record(item: dict, text: str, args) -> dict:
         "paraphrase_id": item["paraphrase_id"],
         "base_prompt": item["base_prompt"],
         "style": STYLES[item["paraphrase_id"]][0],
-        "prompt": text.strip(),
+        "prompt": clean_rewrite(text),
         "response": "",
         "gen": {
             "model": args.model,
@@ -131,17 +160,19 @@ def main() -> int:
     ap.add_argument("--max-tokens", type=int, default=128)
     ap.add_argument("--max-model-len", type=int, default=4096)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
     bases = read_bases(args.samples, args.n)
     done = done_keys(args.out)
+    base_todo = base_records(bases, done)
     items = plan(bases, args.variants, done)
     print(
-        f"{len(bases)} bases, {len(bases) * args.variants} total, "
-        f"{len(done)} done, {len(items)} to run"
+        f"{len(bases)} bases, {len(bases) * args.variants} rewrites, "
+        f"{len(done)} done, {len(base_todo)} bases + {len(items)} rewrites to run"
     )
-    if not items:
+    if not items and not base_todo:
         print("nothing to do")
         return 0
 
@@ -152,13 +183,26 @@ def main() -> int:
     tok = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
     for it in items:
         it["prompt_ids"] = chat_ids(
-            tok, it["messages"], add_generation_prompt=True
+            tok,
+            it["messages"],
+            add_generation_prompt=True,
+            enable_thinking=False,
         )
-    lens = sorted(len(it["prompt_ids"]) for it in items)
-    print(
-        f"rewrite prompts: min {lens[0]}, p50 {lens[len(lens)//2]}, "
-        f"max {lens[-1]}"
-    )
+    if items:
+        lens = sorted(len(it["prompt_ids"]) for it in items)
+        print(
+            f"rewrite prompts: min {lens[0]}, p50 {lens[len(lens)//2]}, "
+            f"max {lens[-1]}"
+        )
+    max_prompt = args.max_model_len - args.max_tokens
+    kept = [it for it in items if len(it["prompt_ids"]) <= max_prompt]
+    if len(kept) < len(items):
+        print(
+            f"WARNING: skipping {len(items) - len(kept)} rewrite prompts "
+            f"exceeding max_model_len - max_tokens ({max_prompt})"
+        )
+    items = kept
+
     if args.dry_run:
         for it in items[: min(3, len(items))]:
             print(
@@ -166,6 +210,16 @@ def main() -> int:
                 f"{len(it['prompt_ids'])} tokens"
             )
         print("dry run: not loading vLLM")
+        return 0
+
+    out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    if base_todo:
+        with out_path.open("a", encoding="utf-8") as fh:
+            for rec in base_todo:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    if not items:
+        print(f"wrote {len(base_todo)} canonical base rows; no rewrites pending")
         return 0
 
     from vllm import LLM, SamplingParams
@@ -184,19 +238,26 @@ def main() -> int:
         seed=args.seed,
     )
     t0 = time.perf_counter()
-    outs = llm.generate(
-        [{"prompt_token_ids": it["prompt_ids"]} for it in items], sp
-    )
-    out_path = Path(args.out)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+    written, empty = 0, 0
+    bs = max(1, args.batch_size)
     with out_path.open("a", encoding="utf-8") as fh:
-        for it, o in zip(items, outs):
-            fh.write(
-                json.dumps(record(it, o.outputs[0].text, args), ensure_ascii=False)
-                + "\n"
+        for start in range(0, len(items), bs):
+            chunk = items[start : start + bs]
+            outs = llm.generate(
+                [{"prompt_token_ids": it["prompt_ids"]} for it in chunk], sp
             )
+            for it, o in zip(chunk, outs):
+                rec = record(it, o.outputs[0].text, args)
+                if not rec["prompt"]:
+                    empty += 1
+                    continue
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                written += 1
+            fh.flush()
     dt = time.perf_counter() - t0
-    print(f"wrote {len(outs)} paraphrases in {dt:.0f}s")
+    if empty:
+        print(f"WARNING: skipped {empty} empty rewrites")
+    print(f"wrote {len(base_todo)} bases + {written} paraphrases in {dt:.0f}s")
     return 0
 
 

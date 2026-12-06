@@ -47,8 +47,10 @@ else
     || fail "gpu count $NG != expected $EXPECT_GPUS"
 
   dmajor=${DRV%%.*}; rest=${DRV#*.}; dminor=${rest%%.*}
-  [ -z "$dmajor" ] && dminor=0
-  if [ "$dmajor" -gt 580 ] || { [ "$dmajor" -eq 580 ] && [ "$dminor" -ge 65 ]; }; then
+  [ "$rest" = "$DRV" ] && dminor=0
+  mmajor=${MIN_DRIVER%%.*}; mrest=${MIN_DRIVER#*.}; mminor=${mrest%%.*}
+  [ "$mrest" = "$MIN_DRIVER" ] && mminor=0
+  if [ -n "$dmajor" ] && { [ "$dmajor" -gt "$mmajor" ] || { [ "$dmajor" -eq "$mmajor" ] && [ "${dminor:-0}" -ge "${mminor:-0}" ]; }; }; then
     ok "driver $DRV satisfies CUDA 13 minimum ($MIN_DRIVER)"
   else
     if [ "$ALLOW_DRIVER_LT_580" = "1" ]; then
@@ -92,6 +94,9 @@ fi
 
 # ---------------------------------------------------------------- disk + memory
 sec "Disk and RAM"
+if [ ! -d "$WEIGHTS_DIR" ]; then
+  fail "$WEIGHTS_DIR does not exist; mount or set WEIGHTS_DIR before starting"
+fi
 for d in "$WEIGHTS_DIR" "$HOME" /tmp; do
   if [ -d "$d" ]; then
     FREE=$(df -BG --output=avail "$d" 2>/dev/null | tail -1 | tr -dc '0-9')
@@ -150,7 +155,7 @@ sec "Summary"
 say "failures=$FAILS warnings=$WARNS"
 if [ "$FAILS" -eq 0 ]; then
   ok "box looks usable"
-  say "next: export WEIGHTS_DIR=$WEIGHTS_DIR; run scripts/session1.sh (or session2.sh)"
+  say "next: export HF_HOME=$WEIGHTS_DIR/hf; run scripts/session1.sh (or session2.sh)"
   exit 0
 else
   fail "do not start the session; destroy this box and pick another"

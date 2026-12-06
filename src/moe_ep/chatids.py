@@ -8,13 +8,28 @@ goes through here so the difference cannot leak into capture or generation.
 from __future__ import annotations
 
 
-def chat_ids(tokenizer, messages, *, add_generation_prompt: bool) -> list[int]:
-    out = tokenizer.apply_chat_template(
-        messages,
-        add_generation_prompt=add_generation_prompt,
-        tokenize=True,
-        return_dict=False,
-    )
+def chat_ids(
+    tokenizer,
+    messages,
+    *,
+    add_generation_prompt: bool,
+    enable_thinking: bool | None = None,
+) -> list[int]:
+    kwargs: dict = {
+        "add_generation_prompt": add_generation_prompt,
+        "tokenize": True,
+        "return_dict": False,
+    }
+    if enable_thinking is not None:
+        kwargs["enable_thinking"] = enable_thinking
+    try:
+        out = tokenizer.apply_chat_template(messages, **kwargs)
+    except TypeError:
+        if "enable_thinking" in kwargs:
+            kwargs.pop("enable_thinking")
+            out = tokenizer.apply_chat_template(messages, **kwargs)
+        else:
+            raise
     if hasattr(out, "input_ids"):
         out = out.input_ids
     elif isinstance(out, dict):
