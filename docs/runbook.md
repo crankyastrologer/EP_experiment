@@ -136,15 +136,17 @@ REPO=/repo BOOT_MIN=240 ./scripts/session1.sh generate   # first real model load
 At this point the run is viable. Continue while time remains:
 
 ```bash
-REPO=/repo ./scripts/session1.sh capture      # 4 domains, ~400k tokens
-REPO=/repo ./scripts/session1.sh paraphrase   # 100 x 3 rewrites, prompt-only
-REPO=/repo ./scripts/session1.sh vision       # 510 charts, ~108k image tokens
-REPO=/repo ./scripts/session1.sh checks       # determinism + chunked prefill
-REPO=/repo ./scripts/session1.sh precision    # FP8 vs bf16, ~2k tokens
-REPO=/repo ./scripts/session1.sh cost         # cost model
-REPO=/repo ./scripts/session1.sh sim          # E7b frozen/live simulation (CPU)
-REPO=/repo ./scripts/session1.sh analyze      # E1/E2/E3/E8/E9 CSV + JSON
+REPO=/repo ./scripts/session1.sh capture      # 4 domains, ~400k tokens (single model load)
+REPO=/repo ./scripts/session1.sh paraphrase   # 100 x 3 rewrites + base, prompt-only
+REPO=/repo ./scripts/session1.sh vision       # 512 images (charts + dense heatmaps), ~98k image tokens
+REPO=/repo ./scripts/session1.sh checks       # no-hook + determinism + chunked prefill
+REPO=/repo ./scripts/session1.sh cost         # H100 cost model (~5 min; run before 70 GB bf16 pull)
+REPO=/repo ./scripts/session1.sh precision    # FP8 vs bf16, ~2k tokens (downloads 70 GB bf16 here)
 REPO=/repo TRACE_REPO=<you>/ep-traces-3.6 ./scripts/session1.sh pack
+# Or run all GPU stages + pack in one command (skips CPU sim/analyze to save H100 billing):
+#   REPO=/repo HF_HOME=/workspace/hf BOOT_MIN=200 TRACE_REPO=<you>/ep-traces-3.6 ./scripts/session1.sh gpu-only
+# Then terminate the H100 and run CPU stages locally for free:
+#   ./scripts/session1.sh cpu
 ```
 
 Cut order if behind: full E9 to 50x2 -> Q4 -> E7 live (keep frozen) -> vision

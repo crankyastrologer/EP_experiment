@@ -5,8 +5,10 @@
 # torchvision) with the repo mounted. Run check_box.sh on the host first.
 #
 #   STAGE=env ./session1.sh              # one stage
+#   ./session1.sh gpu-only               # GPU stages + pack (skip CPU sim/analyze to save H100 $)
+#   ./session1.sh cpu                    # CPU-only stages (sim + analyze + plots), run locally
 #   ./session1.sh all                    # everything, in order
-#   DRY_RUN=1 ./session1.sh all          # print the plan, run nothing
+#   DRY_RUN=1 ./session1.sh gpu-only     # print the plan, run nothing
 #
 # Env:
 #   REPO=~/EP_experiment        repo location
@@ -87,6 +89,12 @@ for m in ("torch", "transformers", "vllm", "datasets", "pandas", "pyarrow", "mat
         print("ok     ", m)
     except Exception as e:
         print("MISSING", m, type(e).__name__, e)
+for m in ("causal_conv1d", "fla"):
+    try:
+        importlib.import_module(m)
+        print("fast   ", m)
+    except Exception:
+        print("opt-missing (slower HF GDN fallback)", m)
 PY
 }
 
@@ -301,11 +309,29 @@ case "$STAGE" in
   paraphrase) stage_paraphrase ;;
   vision)    stage_vision ;;
   checks)    stage_checks ;;
-  precision) stage_precision ;;
   cost)      stage_cost ;;
+  precision) stage_precision ;;
   sim)       stage_sim ;;
   analyze)   stage_analyze ;;
   pack)      stage_pack ;;
+  gpu|gpu-only)
+    stage_env
+    stage_smoke
+    stage_download
+    stage_data
+    stage_generate
+    stage_capture
+    stage_paraphrase
+    stage_vision
+    stage_checks
+    stage_cost
+    stage_precision
+    stage_pack
+    ;;
+  cpu)
+    stage_sim
+    stage_analyze
+    ;;
   all)
     stage_env
     stage_smoke
@@ -316,13 +342,13 @@ case "$STAGE" in
     stage_paraphrase
     stage_vision
     stage_checks
-    stage_precision
     stage_cost
+    stage_precision
     stage_sim
     stage_analyze
     stage_pack
     ;;
-  *) die "unknown stage '$STAGE' (env|smoke|download|data|generate|capture|paraphrase|vision|checks|precision|cost|sim|analyze|pack|all)" ;;
+  *) die "unknown stage '$STAGE' (env|smoke|download|data|generate|capture|paraphrase|vision|checks|cost|precision|sim|analyze|pack|gpu-only|cpu|all)" ;;
 esac
 
 say "done: $STAGE"
