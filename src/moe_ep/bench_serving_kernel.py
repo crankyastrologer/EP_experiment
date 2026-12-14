@@ -102,25 +102,18 @@ def build_fused_experts_runner(
             quant_config = None
 
     def run_fn(x: torch.Tensor, topk_ids: torch.Tensor, topk_weights: torch.Tensor):
-        if "quant_config" in params and quant_config is not None:
-            return fused_experts(
-                hidden_states=x,
-                w1=w1,
-                w2=w2,
-                topk_weights=topk_weights,
-                topk_ids=topk_ids,
-                inplace=False,
-                quant_config=quant_config,
-            )
         kwargs = dict(
             hidden_states=x,
             w1=w1,
             w2=w2,
             topk_weights=topk_weights,
             topk_ids=topk_ids,
-            inplace=False,
         )
-        if "use_fp8_w8a8" in params:
+        if "inplace" in params:
+            kwargs["inplace"] = False
+        if "quant_config" in params and quant_config is not None:
+            kwargs["quant_config"] = quant_config
+        elif "use_fp8_w8a8" in params:
             kwargs["use_fp8_w8a8"] = use_fp8
             kwargs["w1_scale"] = w1_scale
             kwargs["w2_scale"] = w2_scale
@@ -304,6 +297,18 @@ def time_placement_on_real_kernel(
     return imb, gpu_ms
 
 
+def _bootstrap_median_ci(vals: list[float], n_boot: int = 500, seed: int = 0) -> tuple[float, float, float]:
+    """Return `(median, ci_lo_95, ci_hi_95)` via bootstrap resampling."""
+    arr = np.asarray(vals, dtype=float)
+    med = float(np.median(arr))
+    if len(arr) < 2:
+        return med, med, med
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(arr), size=(n_boot, len(arr)))
+    boots = np.median(arr[idx], axis=1)
+    return med, float(np.quantile(boots, 0.025)), float(np.quantile(boots, 0.975))
+
+
 def run_trace_replay(
     device: torch.device,
     traces_dir: Path,
@@ -313,13 +318,19 @@ def run_trace_replay(
     batch_sizes: tuple[int, ...] = (32, 128, 512, 2048, 8192),
     layers: tuple[int, ...] = (4, 12, 20, 28, 36),
     steps_per_layer: int = 3,
+    reps: int = 20,
     quick: bool = False,
 ) -> list[dict]:
-    """Replay real held-out Half-B traces directly through vLLM's `fused_experts` kernel."""
+    """Replay real held-out Half-B traces directly through vLLM's `fused_experts` kernel.
+
+    Reports medians and 95% bootstrap CIs across `(layer, step)` samples and flushes
+    `direct_kernel_replay.csv` after every batch size `T` so partial runs survive disconnects.
+    """
     if quick:
         batch_sizes = (128, 2048)
         layers = (20,)
         steps_per_layer = 1
+        reps = 10
 
     gpu_name = torch.cuda.get_device_name(0)
     run_fn, backend = build_fused_experts_runner(device, use_fp8=use_fp8, num_local_experts=32)
@@ -354,7 +365,6 @@ def run_trace_replay(
         eval_ids[name] = tr["expert_ids"][hb]
 
     # Pairs to evaluate directly on the real serving kernel:
-    # In-domain for all text domains + key cross-domain / cross-modal transfer pairs
     pairs: list[tuple[str, str]] = []
     for d in ("chat", "code", "math", "hindi"):
         if d in greedy_maps:
@@ -364,25 +374,29 @@ def run_trace_replay(
             if tgt in eval_ids:
                 pairs.append(("chat", tgt))
 
+    out_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = out_dir / "direct_kernel_replay.csv"
+    json_path = out_dir / "direct_kernel_replay.json"
     results: list[dict] = []
-    print(f"\n== Direct real-trace kernel replay ({backend} on {gpu_name})")
+    print(f"\n== Direct real-trace kernel replay ({backend} on {gpu_name}, reps={reps}, {len(layers)}L x {steps_per_layer}S)")
 
     for T in batch_sizes:
-        # Uniform null floor directly timed on the real kernel at this T!
+        # Uniform null floor directly timed on the real kernel at this T (10 draws for clean median)
+        n_null_draws = 3 if quick else 10
         null_imbs = []
-        for _ in range(max(1, len(layers))):
+        for _ in range(n_null_draws):
             u_routes = rng.integers(0, NUM_EXPERTS, size=(T, TOP_K), dtype=np.int32)
             u_loads = np.bincount(u_routes.ravel(), minlength=NUM_EXPERTS).astype(np.int64)
-            u_imb, _ = time_placement_on_real_kernel(run_fn, device, u_loads, linear_map)
+            u_imb, _ = time_placement_on_real_kernel(run_fn, device, u_loads, linear_map, reps=reps)
             null_imbs.append(u_imb)
-        null_mean = float(np.mean(null_imbs))
+        null_med, null_lo, null_hi = _bootstrap_median_ci(null_imbs)
 
         for fit_dom, eval_dom in pairs:
             eids = eval_ids[eval_dom]
             if eids.shape[0] < T:
                 continue
             n_steps = min(steps_per_layer, eids.shape[0] // T)
-            lin_imbs, grd_imbs, lin_max_ms_list, grd_max_ms_list = [], [], [], []
+            lin_imbs, grd_imbs, lin_max_ms_list, grd_max_ms_list, per_sample_rec = [], [], [], [], []
             for l in layers:
                 if l >= eids.shape[1]:
                     continue
@@ -390,48 +404,58 @@ def run_trace_replay(
                 for s in range(n_steps):
                     sl = eids[s * T : (s + 1) * T, l, :]
                     loads = np.bincount(sl.ravel(), minlength=NUM_EXPERTS).astype(np.int64)
-                    li, l_ms = time_placement_on_real_kernel(run_fn, device, loads, linear_map)
-                    gi, g_ms = time_placement_on_real_kernel(run_fn, device, loads, g_map)
+                    li, l_ms = time_placement_on_real_kernel(run_fn, device, loads, linear_map, reps=reps)
+                    gi, g_ms = time_placement_on_real_kernel(run_fn, device, loads, g_map, reps=reps)
                     lin_imbs.append(li)
                     grd_imbs.append(gi)
                     lin_max_ms_list.append(max(l_ms))
                     grd_max_ms_list.append(max(g_ms))
+                    per_sample_rec.append(metrics.recovery(li, gi, null_med))
 
-            lin_m = float(np.mean(lin_imbs))
-            grd_m = float(np.mean(grd_imbs))
-            rec = metrics.recovery(lin_m, grd_m, null_mean)
+            lin_med, lin_lo, lin_hi = _bootstrap_median_ci(lin_imbs)
+            grd_med, grd_lo, grd_hi = _bootstrap_median_ci(grd_imbs)
+            rec_med = metrics.recovery(lin_med, grd_med, null_med)
+            _, rec_lo, rec_hi = _bootstrap_median_ci(per_sample_rec)
             row = {
                 "gpu": gpu_name,
                 "backend": backend,
                 "tokens_per_step": T,
                 "fit": fit_dom,
                 "eval": eval_dom,
-                "linear_imb": lin_m,
-                "greedy_imb": grd_m,
-                "null_imb": null_mean,
-                "recovery": rec,
-                "linear_max_gpu_ms": float(np.mean(lin_max_ms_list)),
-                "greedy_max_gpu_ms": float(np.mean(grd_max_ms_list)),
-                "layers_sampled": len(layers),
-                "steps_per_layer": n_steps,
+                "linear_imb_med": lin_med,
+                "linear_imb_ci_lo": lin_lo,
+                "linear_imb_ci_hi": lin_hi,
+                "greedy_imb_med": grd_med,
+                "greedy_imb_ci_lo": grd_lo,
+                "greedy_imb_ci_hi": grd_hi,
+                "null_imb_med": null_med,
+                "null_imb_ci_lo": null_lo,
+                "null_imb_ci_hi": null_hi,
+                "recovery_med": rec_med,
+                "recovery_ci_lo": rec_lo,
+                "recovery_ci_hi": rec_hi,
+                "linear_max_gpu_ms": float(np.median(lin_max_ms_list)),
+                "greedy_max_gpu_ms": float(np.median(grd_max_ms_list)),
+                "n_samples": len(lin_imbs),
+                "reps": reps,
             }
             results.append(row)
             print(
                 f"   T={T:5d}  {fit_dom:4s}->{eval_dom:6s}  "
-                f"lin={lin_m:.4f} (+{(lin_m-1)*100:4.1f}%)  grd={grd_m:.4f}  "
-                f"null={null_mean:.4f}  rec={rec*100:+6.1f}%  "
+                f"lin={lin_med:.4f} [{lin_lo:.3f},{lin_hi:.3f}]  grd={grd_med:.4f}  "
+                f"null={null_med:.4f}  rec={rec_med*100:+6.1f}% [{rec_lo*100:+.0f}%,{rec_hi*100:+.0f}%]  "
                 f"(max_gpu: {row['linear_max_gpu_ms']*1000:.1f}->{row['greedy_max_gpu_ms']*1000:.1f} us)"
             )
 
-    out_dir.mkdir(parents=True, exist_ok=True)
-    csv_path = out_dir / "direct_kernel_replay.csv"
-    with csv_path.open("w", encoding="utf-8") as fh:
+        # Incremental flush after every batch size T so Colab disconnects never lose work!
         if results:
             cols = list(results[0].keys())
-            fh.write(",".join(cols) + "\n")
-            for r in results:
-                fh.write(",".join(str(r[c]) for c in cols) + "\n")
-    (out_dir / "direct_kernel_replay.json").write_text(json.dumps(results, indent=2))
+            with csv_path.open("w", encoding="utf-8") as fh:
+                fh.write(",".join(cols) + "\n")
+                for r in results:
+                    fh.write(",".join(str(r[c]) for c in cols) + "\n")
+            json_path.write_text(json.dumps(results, indent=2))
+
     print(f"   wrote {csv_path}")
     return results
 
@@ -551,6 +575,8 @@ def main() -> int:
     ap.add_argument("--traces", default="traces")
     ap.add_argument("--out", default="results/perfect_bench")
     ap.add_argument("--dtype", default="fp8", choices=["fp8", "bf16"])
+    ap.add_argument("--reps", type=int, default=20)
+    ap.add_argument("--steps-per-layer", type=int, default=3)
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
 
@@ -561,14 +587,23 @@ def main() -> int:
     use_fp8 = args.dtype == "fp8"
 
     if args.step in ("all", "roofline"):
-        try:
-            run_fused_roofline(device, out_dir, use_fp8=True, quick=args.quick)
-        except Exception as e:
-            print(f"WARNING: fused FP8 roofline failed ({type(e).__name__}: {e})")
-        run_fused_roofline(device, out_dir, use_fp8=False, quick=args.quick)
+        if use_fp8:
+            try:
+                run_fused_roofline(device, out_dir, use_fp8=True, reps=args.reps, quick=args.quick)
+            except Exception as e:
+                print(f"WARNING: fused FP8 roofline failed ({type(e).__name__}: {e})")
+        run_fused_roofline(device, out_dir, use_fp8=False, reps=args.reps, quick=args.quick)
 
     if args.step in ("all", "replay"):
-        run_trace_replay(device, Path(args.traces), out_dir, use_fp8=use_fp8, quick=args.quick)
+        run_trace_replay(
+            device,
+            Path(args.traces),
+            out_dir,
+            use_fp8=use_fp8,
+            steps_per_layer=args.steps_per_layer,
+            reps=args.reps,
+            quick=args.quick,
+        )
 
     if args.step in ("all", "layer_share"):
         run_layer_share(device, out_dir, use_fp8=use_fp8, quick=args.quick)

@@ -7,8 +7,16 @@ import torch
 
 from moe_ep.bench_serving_kernel import (
     HIDDEN,
+    _bootstrap_median_ci,
     make_routing_tensors_from_counts,
 )
+
+
+def test_bootstrap_median_ci():
+    med, lo, hi = _bootstrap_median_ci([1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6])
+    assert abs(med - 1.3) < 1e-9
+    assert lo <= med <= hi
+    assert _bootstrap_median_ci([2.5]) == (2.5, 2.5, 2.5)
 
 
 def test_make_routing_tensors_exact_counts():
