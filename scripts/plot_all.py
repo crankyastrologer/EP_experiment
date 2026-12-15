@@ -157,9 +157,59 @@ def plot_e8_modality(e8: dict, dst: Path) -> bool:
     return True
 
 
+def plot_e7_real(e7_dir: Path, dst: Path) -> bool:
+    configs = ("ep2_frozen", "ep4_frozen", "ep8_frozen", "ep8_live")
+    avail = [c for c in configs if (e7_dir / f"{c}.bench.json").exists() and (e7_dir / f"{c}.eplb.csv").exists()]
+    if not avail:
+        return False
+    toks, tpots, bals = [], [], []
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.2), dpi=150)
+    for c in avail:
+        bj = json.loads((e7_dir / f"{c}.bench.json").read_text())
+        ec = pd.read_csv(e7_dir / f"{c}.eplb.csv")
+        toks.append(float(bj["output_token_throughput"]))
+        tpots.append(float(bj["mean_tpot_ms"]))
+        bals.append(float(ec["balancedness"].mean()))
+        # Rolling median over 25 steps for readable balancedness trajectory
+        s = ec["balancedness"].rolling(25, min_periods=1).median()
+        ax2.plot(np.arange(len(s)), s, label=f"{c} (mean {ec['balancedness'].mean():.3f})", linewidth=1.4)
+
+    x = np.arange(len(avail))
+    bars = ax1.bar(x, toks, width=0.55, color=["#4c72b0", "#55a868", "#8172b3", "#c44e52"][: len(avail)])
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(avail, rotation=15, ha="right")
+    ax1.set_ylabel("Output throughput (tok/s)")
+    ax1.set_title("E7: Measured 8x H100 SXM throughput (linear EP)")
+    ax1.grid(axis="y", alpha=0.3)
+    for bar, tpot in zip(bars, tpots):
+        ax1.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 40,
+            f"{bar.get_height():.0f}\n({tpot:.2f} ms)",
+            ha="center",
+            va="bottom",
+            fontsize=8,
+        )
+    ax1.set_ylim(0, max(toks) * 1.18)
+
+    ax2.set_xlabel("Serving step")
+    ax2.set_ylabel("EPLB balancedness (mean / max tokens, 25-step median)")
+    ax2.set_title("E7: Per-step vLLM EPLB balancedness (Measured)")
+    ax2.set_ylim(0.45, 1.02)
+    ax2.grid(alpha=0.3)
+    ax2.legend(frameon=False, fontsize=8, loc="lower left")
+
+    fig.tight_layout()
+    fig.savefig(dst)
+    plt.close(fig)
+    return True
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--analysis", default="results/analysis")
+    ap.add_argument("--analysis-tokens", default="results/analysis_tokens")
+    ap.add_argument("--e7-dir", default=None, help="Session 2 e7_ep run dir (auto-detects newest if omitted)")
     ap.add_argument("--out", default="results/figures")
     args = ap.parse_args()
 
@@ -174,6 +224,10 @@ def main() -> int:
     if (src / "e3_transfer.csv").exists():
         if plot_e3_transfer(pd.read_csv(src / "e3_transfer.csv"), out / "e3_transfer_matrix.png"):
             made.append("e3_transfer_matrix.png")
+    tok_src = Path(args.analysis_tokens)
+    if (tok_src / "e3_transfer.csv").exists():
+        if plot_e3_transfer(pd.read_csv(tok_src / "e3_transfer.csv"), out / "e3_transfer_matrix_tokens.png"):
+            made.append("e3_transfer_matrix_tokens.png")
     if (src / "e4_regimes.csv").exists():
         if plot_e4_regimes(pd.read_csv(src / "e4_regimes.csv"), out / "e4_imbalance_vs_batch.png"):
             made.append("e4_imbalance_vs_batch.png")
@@ -184,6 +238,20 @@ def main() -> int:
         data = json.loads((src / "analysis.json").read_text())
         if "e8" in data and plot_e8_modality(data["e8"], out / "e8_within_vs_across.png"):
             made.append("e8_within_vs_across.png")
+
+    e7_dir = Path(args.e7_dir) if args.e7_dir else None
+    if e7_dir is None:
+        cands = sorted(
+            [p for p in Path("results/session2_e7_ep").glob("*") if p.is_dir()]
+            + [p for p in Path("results/e7_ep").glob("*") if p.is_dir()],
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        if cands:
+            e7_dir = cands[0]
+    if e7_dir and e7_dir.exists():
+        if plot_e7_real(e7_dir, out / "e7_ep_real.png"):
+            made.append("e7_ep_real.png")
 
     print(f"wrote {len(made)} figures to {out}: {', '.join(made) or '(none)'}")
     return 0

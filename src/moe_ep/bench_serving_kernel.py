@@ -309,6 +309,60 @@ def _bootstrap_median_ci(vals: list[float], n_boot: int = 500, seed: int = 0) ->
     return med, float(np.quantile(boots, 0.025)), float(np.quantile(boots, 0.975))
 
 
+def _bootstrap_aggregate_recovery(
+    lin_vals: list[float],
+    grd_vals: list[float],
+    null_vals: list[float],
+    *,
+    n_boot: int = 1000,
+    seed: int = 0,
+    min_denom: float = 1e-4,
+) -> tuple[float, float, float]:
+    """Bootstrap the aggregate ratio `mean(lin - grd) / mean(lin - null)` on paired samples.
+
+    Avoids per-sample ratio blowups/NaNs when an individual sample sits near the null
+    floor, and guarantees the point estimate and CI target the exact same estimator.
+    """
+    lin = np.asarray(lin_vals, dtype=float)
+    grd = np.asarray(grd_vals, dtype=float)
+    nul = np.asarray(null_vals, dtype=float)
+    denom = float(lin.mean() - nul.mean())
+    if denom <= min_denom:
+        return float("nan"), float("nan"), float("nan")
+    point = float((lin.mean() - grd.mean()) / denom)
+    if len(lin) < 2:
+        return point, point, point
+
+    rng = np.random.default_rng(seed)
+    idx_p = rng.integers(0, len(lin), size=(n_boot, len(lin)))
+    idx_n = rng.integers(0, len(nul), size=(n_boot, len(nul)))
+    num_b = (lin[idx_p] - grd[idx_p]).mean(axis=1)
+    den_b = lin[idx_p].mean(axis=1) - nul[idx_n].mean(axis=1)
+    valid = den_b > min_denom
+    if valid.sum() < 10:
+        return point, float("nan"), float("nan")
+    ratios = num_b[valid] / den_b[valid]
+    return point, float(np.quantile(ratios, 0.025)), float(np.quantile(ratios, 0.975))
+
+
+def _bootstrap_paired_delta_us(
+    lin_ms: list[float],
+    grd_ms: list[float],
+    *,
+    n_boot: int = 1000,
+    seed: int = 0,
+) -> tuple[float, float, float]:
+    """Return `(mean_saved_us, ci_lo_95, ci_hi_95)` where positive = greedy faster."""
+    delta_us = (np.asarray(lin_ms, dtype=float) - np.asarray(grd_ms, dtype=float)) * 1000.0
+    point = float(delta_us.mean())
+    if len(delta_us) < 2:
+        return point, point, point
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(delta_us), size=(n_boot, len(delta_us)))
+    boots = delta_us[idx].mean(axis=1)
+    return point, float(np.quantile(boots, 0.025)), float(np.quantile(boots, 0.975))
+
+
 def run_trace_replay(
     device: torch.device,
     traces_dir: Path,
@@ -378,6 +432,7 @@ def run_trace_replay(
     csv_path = out_dir / "direct_kernel_replay.csv"
     json_path = out_dir / "direct_kernel_replay.json"
     results: list[dict] = []
+    results_json: list[dict] = []
     print(f"\n== Direct real-trace kernel replay ({backend} on {gpu_name}, reps={reps}, {len(layers)}L x {steps_per_layer}S)")
 
     for T in batch_sizes:
@@ -396,7 +451,7 @@ def run_trace_replay(
             if eids.shape[0] < T:
                 continue
             n_steps = min(steps_per_layer, eids.shape[0] // T)
-            lin_imbs, grd_imbs, lin_max_ms_list, grd_max_ms_list, per_sample_rec = [], [], [], [], []
+            lin_imbs, grd_imbs, lin_max_ms_list, grd_max_ms_list = [], [], [], []
             for l in layers:
                 if l >= eids.shape[1]:
                     continue
@@ -410,12 +465,11 @@ def run_trace_replay(
                     grd_imbs.append(gi)
                     lin_max_ms_list.append(max(l_ms))
                     grd_max_ms_list.append(max(g_ms))
-                    per_sample_rec.append(metrics.recovery(li, gi, null_med))
 
             lin_med, lin_lo, lin_hi = _bootstrap_median_ci(lin_imbs)
             grd_med, grd_lo, grd_hi = _bootstrap_median_ci(grd_imbs)
-            rec_med = metrics.recovery(lin_med, grd_med, null_med)
-            _, rec_lo, rec_hi = _bootstrap_median_ci(per_sample_rec)
+            rec_agg, rec_lo, rec_hi = _bootstrap_aggregate_recovery(lin_imbs, grd_imbs, null_imbs)
+            saved_us, saved_lo, saved_hi = _bootstrap_paired_delta_us(lin_max_ms_list, grd_max_ms_list)
             row = {
                 "gpu": gpu_name,
                 "backend": backend,
@@ -431,20 +485,35 @@ def run_trace_replay(
                 "null_imb_med": null_med,
                 "null_imb_ci_lo": null_lo,
                 "null_imb_ci_hi": null_hi,
-                "recovery_med": rec_med,
+                "recovery_agg": rec_agg,
                 "recovery_ci_lo": rec_lo,
                 "recovery_ci_hi": rec_hi,
+                "saved_max_gpu_us": saved_us,
+                "saved_us_ci_lo": saved_lo,
+                "saved_us_ci_hi": saved_hi,
                 "linear_max_gpu_ms": float(np.median(lin_max_ms_list)),
                 "greedy_max_gpu_ms": float(np.median(grd_max_ms_list)),
                 "n_samples": len(lin_imbs),
                 "reps": reps,
             }
+            # Keep raw samples in JSON (not CSV) so aggregates can always be re-checked offline
+            row_json = {
+                **row,
+                "samples": {
+                    "linear_imb": lin_imbs,
+                    "greedy_imb": grd_imbs,
+                    "null_imb": null_imbs,
+                    "linear_max_gpu_ms": lin_max_ms_list,
+                    "greedy_max_gpu_ms": grd_max_ms_list,
+                },
+            }
             results.append(row)
+            results_json.append(row_json)
             print(
                 f"   T={T:5d}  {fit_dom:4s}->{eval_dom:6s}  "
                 f"lin={lin_med:.4f} [{lin_lo:.3f},{lin_hi:.3f}]  grd={grd_med:.4f}  "
-                f"null={null_med:.4f}  rec={rec_med*100:+6.1f}% [{rec_lo*100:+.0f}%,{rec_hi*100:+.0f}%]  "
-                f"(max_gpu: {row['linear_max_gpu_ms']*1000:.1f}->{row['greedy_max_gpu_ms']*1000:.1f} us)"
+                f"null={null_med:.4f}  rec={rec_agg*100:+6.1f}% [{rec_lo*100:+.0f}%,{rec_hi*100:+.0f}%]  "
+                f"saved={saved_us:+.1f} [{saved_lo:+.1f},{saved_hi:+.1f}] us"
             )
 
         # Incremental flush after every batch size T so Colab disconnects never lose work!
@@ -454,7 +523,7 @@ def run_trace_replay(
                 fh.write(",".join(cols) + "\n")
                 for r in results:
                     fh.write(",".join(str(r[c]) for c in cols) + "\n")
-            json_path.write_text(json.dumps(results, indent=2))
+            json_path.write_text(json.dumps(results_json, indent=2))
 
     print(f"   wrote {csv_path}")
     return results
